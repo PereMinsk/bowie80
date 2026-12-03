@@ -266,8 +266,12 @@ $('inter').onclick=e=>{if(e.target.closest('#sing'))sing();if(e.target.closest('
 function publishCatalog(){Sync.set('catalog',songs.map(s=>({id:s.id,t:s.t,a:s.a,y:s.y||null,c:s.c,b:s.b||''})))}
 // small cover thumbnails for the phones (one per album)
 async function publishCovers(){const out={};const seen={};
-  for(const s of songs){if(!s.lp)continue;const k=B80.key(s.a)||'x';if(seen[k])continue;seen[k]=1;
-    out[k]=await new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,0,0,200,200);let d=c.toDataURL('image/webp',.8);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');res(d)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=s.lp})}
+  const thumb=url=>seen[url]||(seen[url]=new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,0,0,200,200);let d=c.toDataURL('image/webp',.8);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');res(d)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=url}));
+  // one cover per album; a song with its own picture (singles, rarities) also gets 's:<id>'
+  const albumLp={};
+  for(const s of songs){if(!s.lp)continue;const k=B80.key(s.a)||'x';
+    if(!albumLp[k]){albumLp[k]=s.lp;out[k]=await thumb(s.lp)}
+    if(s.lp!==albumLp[k])out['s:'+s.id]=await thumb(s.lp)}
   for(const k in out)if(!out[k])delete out[k];Sync.set('covers',out)}
 async function addFiles(list){const cat=buildCatalog(list);if(!cat.length){toast('No videos found in that selection');return}
   for(const v of vids.values())URL.revokeObjectURL(v.url);vids.clear();for(const k in lpOk)delete lpOk[k];
@@ -349,7 +353,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();skip()}
 });
 setInterval(publish,30000);
-if(DEMO){const D=window.B80_DEMO||{},LP={'space oddity':'space-oddity','david bowie (1967)':'david-bowie-1967','the man who sold the world':'the-man-who-sold-the-world','hunky dory':'hunky-dory','ziggy stardust':'ziggy-stardust','aladdin sane':'aladdin-sane','diamond dogs':'diamond-dogs','young americans':'young-americans','station to station':'station-to-station','low':'low','"heroes"':'heroes','lodger':'lodger','scary monsters':'scary-monsters',"let's dance":'lets-dance','never let me down':'never-let-me-down','tin machine':'tin-machine','black tie white noise':'black-tie-white-noise','the buddha of suburbia':'the-buddha-of-suburbia','1.outside':'outside','earthling':'earthling',"'hours...'":'hours','heathen':'heathen','reality':'reality'};
+if(DEMO){const D=window.B80_DEMO||{},LP={'space oddity':'space-oddity','david bowie (1967)':'david-bowie-1967','the man who sold the world':'the-man-who-sold-the-world','hunky dory':'hunky-dory','ziggy stardust':'ziggy-stardust','aladdin sane':'aladdin-sane','diamond dogs':'diamond-dogs','young americans':'young-americans','station to station':'station-to-station','low':'low','"heroes"':'heroes','lodger':'lodger','scary monsters':'scary-monsters',"let's dance":'lets-dance','never let me down':'never-let-me-down','tin machine':'tin-machine','black tie white noise':'black-tie-white-noise','the buddha of suburbia':'the-buddha-of-suburbia','1.outside':'outside','earthling':'earthling',"'hours...'":'hours','heathen':'heathen','reality':'reality','the next day':'the-next-day','★':'blackstar'};
   setCatalog(B80.BASE.map(s=>({...s,lp:LP[s.a.toLowerCase()]?'demo/lp-'+LP[s.a.toLowerCase()]+'.webp':null})).sort((a,b)=>a.y-b.y));
   for(const u of D.users||[])st.users[u.id]={name:u.name,photo:u.photo};
   (D.sung||[]).forEach(([u,song,votes],i)=>{const rid='demo-p'+i;st.reqs[rid]={uid:u,songId:song,ts:1+i};st.status[rid]='sung';st.perfs.push({rid,uid:u,songId:song,ts:1+i});st.votes[rid]={};votes.forEach((n,j)=>st.votes[rid]['fan'+j]=n)});

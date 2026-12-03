@@ -125,7 +125,7 @@ let me=null;try{me=JSON.parse(localStorage.getItem(K('me')))}catch(e){}
 let sent={},myVotes={};try{sent=JSON.parse(localStorage.getItem(K('sent')))||{};myVotes=JSON.parse(localStorage.getItem(K('votes')))||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem(K('sent'),JSON.stringify(sent));localStorage.setItem(K('votes'),JSON.stringify(myVotes))}catch(e){}};
 let S={queue:[],vote:null,now:null,status:{},avail:null,final:false,covers:{}};
-const cov=a=>S.covers[B80.key(a)]||null;
+const cov=(a,id)=>(id&&S.covers['s:'+id])||S.covers[B80.key(a)]||null;
 
 function setAccent(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--ci',ink(c))}
 function myPending(){const inQ=S.queue.filter(e=>e.uid===me.uid).map(e=>e.rid);
@@ -163,13 +163,13 @@ function list(){const w=norm($('rq').value);
   if(!songs.length){$('rl').innerHTML='<p class="empty">The DJ hasn’t loaded the songs yet. Try again in a minute.</p>';return}
   const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const L=songs.filter(s=>!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>w?rank(x)-rank(y):0);let last='';
   const cnt={};for(const s of L){const h=(s.y||'')+'·'+s.a;cnt[h]=(cnt[h]||0)+1}
-  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${esc(s.a)}</b><small>${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}</small></div></div>`:'';last=h;
+  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a,s.id);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${esc(s.a)}</b><small>${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}</small></div></div>`:'';last=h;
     const mini=w&&c?`<img class="mini" src="${c}" alt="">`:'';
     return head+`<button data-s="${s.id}" class="${mini?'wm':''}">${mini}<span><b>${esc(s.t)}</b><small>${esc(s.a)}${s.y?' · '+s.y:''}</small></span></button>`}).join(''):'<p class="empty">Nothing matches. Try another word.</p>'}
 function openReq(){pick=null;$('conf').classList.remove('on');$('rq').value='';$('rules').textContent=`You can have up to ${CFG.maxPending} songs waiting. There are always at least ${CFG.gap} other singers between your turns, so the line may shuffle a little.`;list();$('req').classList.add('on')}
 $('rq').oninput=()=>{$('rl').scrollTop=0;list()};
 $('rl').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=byId(b.dataset.s);setAccent(pick.c);$('conf').style.cssText=`--c:${pick.c};--ci:${ink(pick.c)}`;
-  $('conf').innerHTML=`${cov(pick.a)?`<img class="bigcov" src="${cov(pick.a)}" alt="">`:''}<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
+  $('conf').innerHTML=`${cov(pick.a,pick.id)?`<img class="bigcov" src="${cov(pick.a,pick.id)}" alt="">`:''}<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
   $('conf').classList.add('on');$('conf').scrollIntoView({behavior:'smooth'})};
 $('conf').onclick=e=>{if(e.target.id==='nogo'){$('conf').classList.remove('on');return}
   if(e.target.id!=='go'||!pick)return;if(myPending()>=CFG.maxPending){alertBox('You already have '+CFG.maxPending+' songs waiting.');return}

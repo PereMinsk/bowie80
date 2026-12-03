@@ -81,7 +81,7 @@ function buildCatalog(files){
       if(seen[id]){if(seen[id].size===f.size)continue;let n=2;while(seen[id+n])n++;id=id+n}
       seen[id]={size:f.size};
       const album=fi.album||(inf&&inf.a)||'Singles & rarities';const year=fi.year||(inf&&inf.y)||null;
-      const own=imgs.find(x=>x!==def&&x.k&&(x.k.includes(key(t))||key(t).includes(x.k)));const im=own||def;
+      const ak=inf&&!/^single/i.test(inf.a)?key(inf.a):'';const own=imgs.find(x=>x!==def&&x.k&&(x.k.includes(key(t))||key(t).includes(x.k)))||(ak&&imgs.find(x=>x!==def&&x.k===ak));const im=own||def;
       if(im&&!im.url)im.url=URL.createObjectURL(im.f);
       out.push({id,t:t+(id!==key(t)?' (alt. version)':''),a:album,full:fullOf(album),y:year,b:inf?inf.b:'',c:colOf(album),known:!!AL[album],lp:im?im.url:null,file:f,folder,order:out.length})}}
   out.sort((a,b)=>(a.y||9999)-(b.y||9999)||a.order-b.order);
