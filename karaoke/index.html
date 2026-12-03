@@ -56,8 +56,13 @@ li.me b{color:var(--c)}
 .list{overflow:auto;flex:1;margin-top:10px}
 .list button{display:block;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid #222}
 .list button b{display:block}.list button small{color:var(--mute);font-size:13px}
-.grp{position:sticky;top:0;background:var(--bg);font-weight:800;font-size:13px;color:var(--mute);padding:14px 0 6px;border-bottom:1px solid #222}
-.grp i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.grp{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;padding:16px 0 10px;border-bottom:1px solid #222}
+.grp img,.nocov{width:64px;height:64px;flex:none;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.nocov{border-radius:6px;background:linear-gradient(135deg,var(--c),#111 90%)}
+.grp b{display:block;font-family:Archivo,Inter,sans-serif;font-variation-settings:'wdth' 62;font-weight:800;text-transform:uppercase;font-size:21px;line-height:1;color:var(--c)}
+.grp small{color:var(--mute);font-size:12px;font-weight:600}
+.list button.wm{display:flex;gap:12px;align-items:center}.mini{width:44px;height:44px;object-fit:contain;flex:none}
+.bigcov{display:block;width:62%;margin:0 auto 10px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.5))}
 .rules{font-size:13px;color:var(--mute);margin:8px 0 0}
 .conf{margin-top:12px;background:var(--card);border-radius:16px;padding:16px;display:none}
 .conf.on{display:block}
@@ -119,7 +124,8 @@ const NS=(new URLSearchParams(location.search).get('as')||'').replace(/[^a-z0-9]
 let me=null;try{me=JSON.parse(localStorage.getItem(K('me')))}catch(e){}
 let sent={},myVotes={};try{sent=JSON.parse(localStorage.getItem(K('sent')))||{};myVotes=JSON.parse(localStorage.getItem(K('votes')))||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem(K('sent'),JSON.stringify(sent));localStorage.setItem(K('votes'),JSON.stringify(myVotes))}catch(e){}};
-let S={queue:[],vote:null,now:null,status:{},avail:null,final:false};
+let S={queue:[],vote:null,now:null,status:{},avail:null,final:false,covers:{}};
+const cov=a=>S.covers[B80.key(a)]||null;
 
 function setAccent(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--ci',ink(c))}
 function myPending(){const inQ=S.queue.filter(e=>e.uid===me.uid).map(e=>e.rid);
@@ -156,12 +162,14 @@ let pick=null;
 function list(){const w=norm($('rq').value);
   if(!songs.length){$('rl').innerHTML='<p class="empty">The DJ hasn’t loaded the songs yet. Try again in a minute.</p>';return}
   const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const L=songs.filter(s=>!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>w?rank(x)-rank(y):0);let last='';
-  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a;const head=!w&&h!==last?`<div class="grp"><i style="background:${s.c}"></i>${esc(yr(s.y))} ${esc(s.a)}</div>`:'';last=h;
-    return head+`<button data-s="${s.id}"><b>${esc(s.t)}</b><small>${esc(s.a)}${s.y?' · '+s.y:''}</small></button>`}).join(''):'<p class="empty">Nothing matches. Try another word.</p>'}
+  const cnt={};for(const s of L){const h=(s.y||'')+'·'+s.a;cnt[h]=(cnt[h]||0)+1}
+  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${esc(s.a)}</b><small>${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}</small></div></div>`:'';last=h;
+    const mini=w&&c?`<img class="mini" src="${c}" alt="">`:'';
+    return head+`<button data-s="${s.id}" class="${mini?'wm':''}">${mini}<span><b>${esc(s.t)}</b><small>${esc(s.a)}${s.y?' · '+s.y:''}</small></span></button>`}).join(''):'<p class="empty">Nothing matches. Try another word.</p>'}
 function openReq(){pick=null;$('conf').classList.remove('on');$('rq').value='';$('rules').textContent=`You can have up to ${CFG.maxPending} songs waiting. There are always at least ${CFG.gap} other singers between your turns, so the line may shuffle a little.`;list();$('req').classList.add('on')}
-$('rq').oninput=list;
-$('rl').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=byId(b.dataset.s);setAccent(pick.c);
-  $('conf').innerHTML=`<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
+$('rq').oninput=()=>{$('rl').scrollTop=0;list()};
+$('rl').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=byId(b.dataset.s);setAccent(pick.c);$('conf').style.cssText=`--c:${pick.c};--ci:${ink(pick.c)}`;
+  $('conf').innerHTML=`${cov(pick.a)?`<img class="bigcov" src="${cov(pick.a)}" alt="">`:''}<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
   $('conf').classList.add('on');$('conf').scrollIntoView({behavior:'smooth'})};
 $('conf').onclick=e=>{if(e.target.id==='nogo'){$('conf').classList.remove('on');return}
   if(e.target.id!=='go'||!pick)return;if(myPending()>=CFG.maxPending){alertBox('You already have '+CFG.maxPending+' songs waiting.');return}
@@ -206,6 +214,7 @@ Sync.on('queue',v=>{S.queue=Array.isArray(v)?v.filter(Boolean):v?Object.values(v
 Sync.on('vote',v=>{S.vote=v;render()});Sync.on('now',v=>{S.now=v;render()});
 Sync.on('status',v=>{S.status=v||{};render()});Sync.on('avail',v=>{S.avail=v?Object.values(v):null;if($('req').classList.contains('on'))list()});
 Sync.on('final',v=>{S.final=!!v;render()});
+Sync.on('covers',v=>{S.covers=v||{};if($('req').classList.contains('on'))list()});
 Sync.on('catalog',v=>{setCatalog(Array.isArray(v)?v.filter(Boolean):v?Object.values(v):[]);render();if($('req').classList.contains('on'))list()});
 let ct;Sync.onConn(c=>{clearTimeout(ct);if(c)$('banner').classList.remove('on');else ct=setTimeout(()=>$('banner').classList.add('on'),4000)});
 chips();

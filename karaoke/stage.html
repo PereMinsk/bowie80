@@ -264,13 +264,18 @@ $('inter').onclick=e=>{if(e.target.closest('#sing'))sing();if(e.target.closest('
 
 /* ---------- videos ---------- */
 function publishCatalog(){Sync.set('catalog',songs.map(s=>({id:s.id,t:s.t,a:s.a,y:s.y||null,c:s.c,b:s.b||''})))}
+// small cover thumbnails for the phones (one per album)
+async function publishCovers(){const out={};const seen={};
+  for(const s of songs){if(!s.lp)continue;const k=B80.key(s.a)||'x';if(seen[k])continue;seen[k]=1;
+    out[k]=await new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=200;c.getContext('2d').drawImage(im,0,0,200,200);let d=c.toDataURL('image/webp',.8);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');res(d)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=s.lp})}
+  for(const k in out)if(!out[k])delete out[k];Sync.set('covers',out)}
 async function addFiles(list){const cat=buildCatalog(list);if(!cat.length){toast('No videos found in that selection');return}
   for(const v of vids.values())URL.revokeObjectURL(v.url);vids.clear();for(const k in lpOk)delete lpOk[k];
   for(const s of cat)vids.set(s.id,{url:URL.createObjectURL(s.file),dur:0});
   setCatalog(cat);st.cat=cat.map(({file,lp,order,folder,known,...r})=>r);
   const lps=cat.filter(s=>s.lp).length;toast(cat.length+' songs loaded · '+lps+' with LP image');
   const done={};for(const s of cat){if(s.lp&&!s.known){if(!(s.lp in done))done[s.lp]=await coverColour(s.lp);if(done[s.lp])s.c=done[s.lp]}}
-  st.cat=cat.map(({file,lp,order,folder,known,...r})=>r);publishCatalog();probe();lastSig='';changed()}
+  st.cat=cat.map(({file,lp,order,folder,known,...r})=>r);publishCatalog();publishCovers();probe();lastSig='';changed()}
 async function probe(){for(const [id,v] of vids){if(v.dur||v.bad)continue;await new Promise(res=>{const x=document.createElement('video');x.preload='metadata';x.src=v.url;
   x.onloadedmetadata=()=>{v.dur=x.duration;res()};x.onerror=()=>{v.bad=true;res()};setTimeout(res,6000)})}publish();renderCtl()}
 $('fdir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -344,13 +349,13 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();skip()}
 });
 setInterval(publish,30000);
-if(DEMO){const D=window.B80_DEMO||{},LP={'space oddity':'demo/lp-space-oddity.png','david bowie (1967)':'demo/lp-david-bowie-1967.png'};
-  setCatalog(B80.BASE.map(s=>({...s,lp:LP[s.a.toLowerCase()]||null})).sort((a,b)=>a.y-b.y));
+if(DEMO){const D=window.B80_DEMO||{},LP={'space oddity':'space-oddity','david bowie (1967)':'david-bowie-1967','the man who sold the world':'the-man-who-sold-the-world','hunky dory':'hunky-dory','ziggy stardust':'ziggy-stardust','aladdin sane':'aladdin-sane'};
+  setCatalog(B80.BASE.map(s=>({...s,lp:LP[s.a.toLowerCase()]?'demo/lp-'+LP[s.a.toLowerCase()]+'.webp':null})).sort((a,b)=>a.y-b.y));
   for(const u of D.users||[])st.users[u.id]={name:u.name,photo:u.photo};
   (D.sung||[]).forEach(([u,song,votes],i)=>{const rid='demo-p'+i;st.reqs[rid]={uid:u,songId:song,ts:1+i};st.status[rid]='sung';st.perfs.push({rid,uid:u,songId:song,ts:1+i});st.votes[rid]={};votes.forEach((n,j)=>st.votes[rid]['fan'+j]=n)});
   (D.queue||[]).forEach(([u,song],i)=>{const rid='demo-q'+i;st.reqs[rid]={uid:u,songId:song,ts:Date.now()+i}});
   for(const k in st.users)Sync.set('users/'+k,st.users[k]);save()}
-renderInter();renderCtl();publish();if(songs.length)publishCatalog();
+renderInter();renderCtl();publish();if(songs.length){publishCatalog();if(DEMO)publishCovers()}
 if(st.finished)startFinal();
 }
 </script>
