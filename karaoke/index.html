@@ -194,7 +194,8 @@ const MASKS={scary:{face:{a:[189,438],b:[706,431]},lips:{a:[14,54],b:[311,40]},f
   byron:{face:{a:[130,397],b:[626,407]},lips:{a:[14,56],b:[299,47]},fa:1},
   pierrot:{face:{a:[197,368],b:[397,361],eye:1},lips:{a:[14,94],b:[511,138]},fa:1},
   aladdin:{face:{a:[71,413],b:[568,413]},fa:1},
-  ramona:{face:{a:[83,197],b:[863,192]},lips:{a:[14,114],b:[560,177]},fa:1}};
+  ramona:{face:{a:[83,197],b:[863,192]},lips:{a:[14,114],b:[560,177]},fa:1},
+  blackstar:{face:{a:[252,269],b:[692,269],centers:1},fa:1}};
 for(const k in MASKS)for(const p of ['face','lips']){const o=MASKS[k][p];if(!o)continue;o.img=new Image();o.img.src=(k==='scary'?'scm':k)+'-'+p+'.webp'}
 function drawMask(name,W){const L=i=>[lm[i].x*W,lm[i].y*W],M=MASKS[name];for(const p of ['face','lips']){const o=M[p];if(!o||!(o.img.complete&&o.img.naturalWidth))continue;
   const mid=(i,j)=>{const a=L(i),b=L(j);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
@@ -206,7 +207,7 @@ function drawZiggy(W){const L=i=>[lm[i].x*W,lm[i].y*W],mid=(p,q)=>[(p[0]+q[0])/2
   const g=k=>[ZM[k].x+(ZM[k].a[0]+ZM[k].b[0])/2,ZM[k].y+(ZM[k].a[1]+ZM[k].b[1])/2];const o=ZM.circle;
   if(ok(o)){const M=sim(g('eyeL'),g('eyeR'),mid(L(33),L(133)),mid(L(362),L(263)));M[4]+=M[0]*o.x+M[2]*o.y;M[5]+=M[1]*o.x+M[3]*o.y;piece(o,M,'source-over',.92)}}
 const BOLT=new Image();BOLT.src='bolt.webp';BOLT.onload=()=>draw();
-const F=[['natural','Natural'],['vivid','Vivid'],['bw','Black & white'],['mk:aladdin','⚡ Aladdin Sane'],['mk:ziggy','✨ Ziggy'],['mk:pin','💋 Pin Ups'],['mk:jack','🏴‍☠️ Halloween Jack'],['mk:scary','👻 Scary Monsters'],['mk:byron','🖤 Screaming Lord Byron'],['mk:pierrot','🎭 Pierrot'],['mk:ramona','💄 Ramona A. Stone'],['eyes','👁 Bowie eyes']];
+const F=[['natural','Natural'],['vivid','Vivid'],['bw','Black & white'],['mk:aladdin','⚡ Aladdin Sane'],['mk:ziggy','✨ Ziggy'],['mk:pin','💋 Pin Ups'],['mk:jack','🏴‍☠️ Halloween Jack'],['mk:scary','👻 Scary Monsters'],['mk:byron','🖤 Screaming Lord Byron'],['mk:pierrot','🎭 Pierrot'],['mk:ramona','💄 Ramona A. Stone'],['mk:blackstar','★ Blackstar'],['eyes','👁 Bowie eyes']];
 function chips(){$('flt').innerHTML=F.map(([k,l])=>`<button data-f="${k}" class="${(k==='bolt'?bolt.on:k==='eyes'?eyes:k.startsWith('mk:')?mk===k.slice(3):flt===k)?'on':''}">${l}</button>`).join('');$('boltc').hidden=!bolt.on}
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;
   if(f==='bolt'){bolt.on=!bolt.on;if(bolt.on)findFace()}else if(f==='eyes'){eyes=!eyes;if(eyes)findFace()}else if(f.startsWith('mk:')){const v=f.slice(3);mk=mk===v?null:v;if(mk)findFace()}else flt=f;chips();draw()};
