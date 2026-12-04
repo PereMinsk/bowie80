@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 .then{margin-left:auto;text-align:right;font-size:1vw;color:var(--mute);max-width:24vw}
 .then b{color:var(--ink)}
 .R{position:relative;background:var(--c);color:var(--ci);overflow:hidden;transition:background .8s}
-.brand{position:absolute;top:2.4vw;right:2.6vw;font-weight:700;font-size:1.05vw}
+.brand{position:absolute;top:2.4vw;right:calc(2.6vw + 56px);font-weight:700;font-size:1.05vw}
 .stage{position:absolute;inset:0 0 4.4vw;display:grid;place-items:center}
 .lp{position:relative;width:34vw;height:26vw}
 .lp.has{width:min(33vw,72vh);height:min(33vw,72vh)}
@@ -92,8 +92,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 .intro{display:grid;place-items:center;height:80%;text-align:center}
 .intro h1{font-size:9vw;margin:0}.intro p{font-size:1.6vw;color:var(--mute)}
 /* Control drawer */
-#cbtn{position:fixed;right:1vw;bottom:1vw;z-index:40;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);color:#777;font-size:20px}
-#cbtn:hover{color:var(--ink);background:rgba(255,255,255,.14)}
+#cbtn{position:fixed;right:14px;top:14px;z-index:50;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.45);color:#ddd;font-size:20px}
+#cbtn:hover{color:#fff;background:rgba(0,0,0,.7)}
+#stop{position:fixed;right:68px;top:14px;z-index:50;height:44px;padding:0 18px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:700 15px Inter,sans-serif;border:1px solid rgba(255,255,255,.25);display:none;align-items:center;gap:8px;transition:opacity .4s;cursor:pointer}
+#stop.on{display:flex}#stop.idle{opacity:0}#stop:hover{background:#c0392b;border-color:#c0392b}
+body.playing.idle{cursor:none}
 #ctl{position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:45;background:#151518;border-left:1px solid #2a2a2e;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;font-size:15px}
 #ctl.on{transform:none}
 .ch{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #2a2a2e}
@@ -126,6 +129,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 <div id="fake"></div>
 <section id="final"></section>
 <button id="cbtn" title="Controls (C)" aria-label="Open controls">≡</button>
+<button id="stop" title="Stop this song (→ or Esc)">■ Stop song</button>
 <aside id="ctl" aria-label="Controls">
   <div class="ch"><b>Controls</b><button class="btn" id="cx">Close</button></div>
   <div class="cb">
@@ -251,17 +255,21 @@ function sing(){
   // close the vote of the previous performance, open this one
   st.status[e.rid]='sung';st.perfs.push({rid:e.rid,uid:e.uid,songId:e.songId,ts:Date.now()});st.voteOpen=e.rid;st.next=null;
   st.now={rid:e.rid,uid:e.uid,songId:e.songId,phase:'sing'};save();publish();renderCtl();
-  playing=true;setTimeout(()=>{if(v&&!v.bad){const vid=$('vid');vid.src=v.url;vid.currentTime=0;vid.classList.add('on');vid.play().catch(()=>{})}else fakePlay(byId(e.songId));
+  playing=true;showStop(true);setTimeout(()=>{if(v&&!v.bad){const vid=$('vid');vid.src=v.url;vid.currentTime=0;vid.classList.add('on');vid.play().catch(()=>{})}else fakePlay(byId(e.songId));
     cv.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>cv.remove();busy=false},rm?50:1150);
   if(!DEMO&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
 }
 let fakeT;function fakePlay(s){const f=$('fake');setAccent(s.c);f.innerHTML=`<div class="fk"><small>♪ The karaoke video plays here ♪</small><h1 class="N">${esc(s.t)}</h1><div class="bar"><i></i></div><p>Demo: 15 seconds. Press → or Next to stop it.</p></div>`;f.classList.add('on');clearTimeout(fakeT);fakeT=setTimeout(endSong,15000)}
-function endSong(){const vid=$('vid');if(!playing)return;playing=false;clearTimeout(fakeT);$('fake').classList.remove('on');vid.pause();vid.classList.remove('on');
+function endSong(){const vid=$('vid');if(!playing)return;playing=false;showStop(false);clearTimeout(fakeT);$('fake').classList.remove('on');vid.pause();vid.classList.remove('on');
   setTimeout(()=>{vid.removeAttribute('src');vid.load()},500);st.now=null;save();publish();renderInter(true);
   const R=document.querySelector('.R');if(R&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const r=R.getBoundingClientRect();const cv=document.createElement('div');cv.className='cover';Object.assign(cv.style,{left:'0px',top:'0px',width:innerWidth+'px',height:innerHeight+'px'});document.body.append(cv);
     cv.animate([{left:'0px',width:innerWidth+'px'},{left:r.left+'px',width:r.width+'px'}],{duration:800,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'}).onfinish=()=>cv.remove()}}
 function skip(){const e=order()[0];if(!e||busy)return;st.status[e.rid]='skipped';st.next=null;toast(uname(e.uid)+' skipped');changed()}
 $('vid').onended=endSong;
+// a visible way out of a song: the stop button shows while the mouse moves and hides itself after 3 s
+let idleT;function showStop(on){$('stop').classList.toggle('on',on);document.body.classList.toggle('playing',on);wake()}
+function wake(){$('stop').classList.remove('idle');document.body.classList.remove('idle');clearTimeout(idleT);if(playing)idleT=setTimeout(()=>{$('stop').classList.add('idle');document.body.classList.add('idle')},3000)}
+document.addEventListener('mousemove',wake);$('stop').onclick=()=>{if(playing)endSong()};
 $('inter').onclick=e=>{if(e.target.closest('#sing'))sing();if(e.target.closest('#skip'))skip()};
 
 /* ---------- videos ---------- */
