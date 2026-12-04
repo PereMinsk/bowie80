@@ -156,9 +156,11 @@ const {songs,byId,norm,esc,ink,ERA,uid,fmtMin,yr,buildCatalog,setCatalog,coverCo
 const CFG=Object.assign({minVotes:5,gap:3,maxPending:2},window.B80_CONFIG||{});
 const $=id=>document.getElementById(id);
 const JOIN=CFG.joinUrl||new URL('index.html',location.href).href;
-const SKEY='b80-stage';
+const SKEY=new URLSearchParams(location.search).has('demo')?'b80-stage-demo':'b80-stage'; // the demo never shares state with the real party
 let st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false,cat:[]};
 try{Object.assign(st,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
+// older versions shared storage with the demo: drop any demo organisers left in the real party
+if(SKEY==='b80-stage'&&Object.keys(st.users||{}).some(k=>k.startsWith('demo-'))){st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false,cat:[]};try{localStorage.removeItem(SKEY)}catch(e){}}
 if(st.cat&&st.cat.length)setCatalog(st.cat.map(x=>({...x,lp:null})));
 const vids=new Map();let online=Sync.mode==='local';
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
