@@ -74,7 +74,8 @@ const isImg=f=>/\.(png|jpe?g|webp)$/i.test(f.name);
 // build the catalogue from a FileList (folder pick keeps webkitRelativePath)
 function buildCatalog(files){
   const groups={};
-  for(const f of files){const p=(f.webkitRelativePath||f.name).split('/');const folder=p.length>=3?p[p.length-2]:'';(groups[folder]=groups[folder]||{v:[],i:[]});if(isVid(f))groups[folder].v.push(f);else if(isImg(f))groups[folder].i.push(f)}
+  for(const f of files){if(/^\./.test(f.name))continue; // skip hidden files, e.g. macOS '._name.mp4' copies on external disks
+    const p=(f.webkitRelativePath||f.name).split('/');const folder=p.length>=3?p[p.length-2]:'';(groups[folder]=groups[folder]||{v:[],i:[]});if(isVid(f))groups[folder].v.push(f);else if(isImg(f))groups[folder].i.push(f)}
   const out=[],seen={};
   for(const folder of Object.keys(groups).sort()){const g=groups[folder],fi=parseFolder(folder);
     const imgs=g.i.map(f=>({f,k:key(f.name.replace(/\.[^.]+$/,'')),url:null}));
