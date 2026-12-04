@@ -90,6 +90,7 @@ li.me b{color:var(--c)}
 .lab{display:block;font-weight:600;font-size:13px;color:var(--mute);margin:16px 0 6px}
 .file{position:relative;display:flex;align-items:center;justify-content:center;height:50px;border-radius:999px;background:#26262b;font-weight:700;margin-top:12px}
 .file input{position:absolute;inset:0;opacity:0}
+.files{display:flex;gap:8px}.files .file{flex:1;font-size:15px}
 input[type=range]{width:100%;accent-color:var(--c)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
 .seg{display:flex;gap:6px;margin-top:14px}.seg[hidden],.seg button[hidden]{display:none}.seg button{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--mute);font:600 14px Inter,sans-serif}.seg button.on{background:var(--ink,#fff);color:#000;border-color:transparent}
@@ -105,7 +106,7 @@ input[type=range]{width:100%;accent-color:var(--c)}
   <div style="overflow:auto;flex:1">
     <label class="lab" for="rname">Your name, as it will appear on the big screen</label>
     <input class="inp" id="rname" maxlength="24" autocomplete="nickname" placeholder="e.g. Ziggy Marta">
-    <label class="file">Take a selfie (or pick a photo)<input type="file" id="rph" accept="image/*" capture="user"></label>
+    <div class="files"><label class="file">📷 Take a selfie<input type="file" id="rph" accept="image/*" capture="user"></label><label class="file">🖼 Pick a photo<input type="file" id="rph2" accept="image/*"></label></div>
     <div class="cv" id="cvw"><canvas id="cv" width="480" height="480"></canvas><p id="cvp">Strike your best Bowie pose.</p>
       <div class="cvo" id="cvo" hidden><div class="seg" id="mkt"><button data-t="face" class="on">Eyes</button><button data-t="lips">Mouth</button></div><button type="button" id="areset" aria-label="Reset to automatic">↺ Auto</button>
         <div class="vt" id="atool"><button data-k="s" aria-label="Size">⤢</button><button data-k="sx" aria-label="Width">↔</button><button data-k="sy" aria-label="Height">↕</button><button data-k="r" aria-label="Angle">⟲</button></div>
@@ -257,6 +258,7 @@ function placeBolt(){if(!lm)return;const P=i=>lm[i],re=[(P(33).x+P(133).x)/2,(P(
   const fh=Math.hypot(P(10).x-P(152).x,P(10).y-P(152).y);const roll=Math.atan2(le[1]-re[1],le[0]-re[0])*180/Math.PI;
   bolt.x=re[0]*.75+P(168).x*.25;bolt.y=re[1]+fh*.04;bolt.s=Math.min(1.1,fh*1.0);bolt.r=Math.max(-45,Math.min(45,roll));
   $('bsz').value=Math.round(bolt.s*100);$('brot').value=Math.round(bolt.r)}
+$('rph2').onchange=e=>$('rph').onchange(e);
 $('rph').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;lm=null;resetAdj();$('cvp').hidden=true;draw();if(bolt.on||eyes||mk)findFace();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
 function draw(){const W=480;cx.clearRect(0,0,W,W);if(!src)return;const m=Math.min(src.width,src.height);
   cx.drawImage(src,(src.width-m)/2,(src.height-m)/2,m,m,0,0,W,W);
