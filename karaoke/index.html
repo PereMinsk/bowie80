@@ -90,6 +90,7 @@ li.me b{color:var(--c)}
 .lab{display:block;font-weight:600;font-size:13px;color:var(--mute);margin:16px 0 6px}
 .file{position:relative;display:flex;align-items:center;justify-content:center;height:50px;border-radius:999px;background:#26262b;font-weight:700;margin-top:12px}
 .file input{position:absolute;inset:0;opacity:0}
+.bz{margin:20px 0 0;font:900 22px/1 'Archivo',sans-serif;font-stretch:125%;letter-spacing:-.01em;color:var(--c);display:flex;align-items:baseline;gap:10px}.bz small{font:500 13px Inter,sans-serif;color:var(--mute);letter-spacing:0}
 .files{display:flex;gap:8px}.files .file{flex:1;font-size:15px}
 input[type=range]{width:100%;accent-color:var(--c)}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
@@ -106,6 +107,7 @@ input[type=range]{width:100%;accent-color:var(--c)}
   <div style="overflow:auto;flex:1">
     <label class="lab" for="rname">Your name, as it will appear on the big screen</label>
     <input class="inp" id="rname" maxlength="24" autocomplete="nickname" placeholder="e.g. Ziggy Marta">
+    <h3 class="bz">Bowiesizer<small>Your photo, Bowie-fied</small></h3>
     <div class="files"><label class="file">📷 Take a selfie<input type="file" id="rph" accept="image/*" capture="user"></label><label class="file">🖼 Pick a photo<input type="file" id="rph2" accept="image/*"></label></div>
     <div class="cv" id="cvw"><canvas id="cv" width="480" height="480"></canvas><p id="cvp">Strike your best Bowie pose.</p>
       <div class="cvo" id="cvo" hidden><div class="seg" id="mkt"><button data-t="face" class="on">Eyes</button><button data-t="lips">Mouth</button></div><button type="button" id="areset" aria-label="Reset to automatic">↺ Auto</button>
