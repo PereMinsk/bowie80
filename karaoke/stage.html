@@ -97,8 +97,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 #stop{position:fixed;right:68px;top:14px;z-index:50;height:44px;padding:0 18px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:700 15px Inter,sans-serif;border:1px solid rgba(255,255,255,.25);display:none;align-items:center;gap:8px;transition:opacity .4s;cursor:pointer}
 #stop.on{display:flex}#stop.idle{opacity:0}#stop:hover{background:#c0392b;border-color:#c0392b}
 body.playing.idle{cursor:none}
-#ctl{position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:45;background:#151518;border-left:1px solid #2a2a2e;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;font-size:15px}
+#ctl{position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);z-index:70;background:#151518;border-left:1px solid #2a2a2e;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;font-size:15px}
 #ctl.on{transform:none}
+#ctlbg{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}#ctlbg.on{opacity:1;pointer-events:auto}
+body.ctlopen #cbtn,body.ctlopen #stop{display:none}
 .ch{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #2a2a2e}
 .ch b{font:800 20px Archivo;font-variation-settings:'wdth' 110}
 .cb{overflow:auto;padding:16px 18px;display:grid;gap:22px;align-content:start}
@@ -130,6 +132,7 @@ body.playing.idle{cursor:none}
 <section id="final"></section>
 <button id="cbtn" title="Controls (C)" aria-label="Open controls">≡</button>
 <button id="stop" title="Stop this song (→ or Esc)">■ Stop song</button>
+<div id="ctlbg"></div>
 <aside id="ctl" aria-label="Controls">
   <div class="ch"><b>Controls</b><button class="btn" id="cx">Close</button></div>
   <div class="cb">
@@ -312,8 +315,8 @@ $('ares').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const 
   const req={uid:id,songId:b.dataset.add,ts:Date.now(),by:'stage'};const k=Sync.push('reqs',req);st.reqs[k]=req;
   toast(name+' added: '+byId(b.dataset.add).t);$('asong').value='';$('ares').innerHTML='';changed()};
 $('cq').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;st.status[b.dataset.rm]='skipped';if(st.next===b.dataset.rm)st.next=null;changed()};
-const tog=o=>$('ctl').classList.toggle('on',o);
-$('cbtn').onclick=()=>tog(true);$('cx').onclick=()=>tog(false);
+const tog=o=>{o=$('ctl').classList.toggle('on',o);$('ctlbg').classList.toggle('on',o);document.body.classList.toggle('ctlopen',o)};
+$('cbtn').onclick=()=>tog(true);$('ctlbg').onclick=()=>tog(false);$('cx').onclick=()=>tog(false);
 let finArm=0;$('fin').onclick=()=>{if(Date.now()-finArm>3000){finArm=Date.now();$('fin').textContent='Click again to confirm';setTimeout(()=>$('fin').textContent='Finish & reveal top 5',3000);return}
   st.finished=true;st.voteOpen=null;save();publish();tog(false);startFinal()};
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>3000){wipeArm=Date.now();$('wipe').textContent='Click again: erases everything';setTimeout(()=>$('wipe').textContent='Clear all party data',3000);return}
