@@ -161,7 +161,8 @@ $('app').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&S.vote){const n=
 let pick=null;
 function list(){const w=norm($('rq').value);
   if(!songs.length){$('rl').innerHTML='<p class="empty">The DJ hasn’t loaded the songs yet. Try again in a minute.</p>';return}
-  const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const L=songs.filter(s=>!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>w?rank(x)-rank(y):0);let last='';
+  const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const first={};songs.forEach((s,i)=>{const g=(s.y||'')+'·'+s.a;if(!(g in first))first[g]=i});const pos=s=>first[(s.y||'')+'·'+s.a];
+  const L=songs.filter(s=>!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>w?rank(x)-rank(y):(pos(x)-pos(y))||(songs.indexOf(x)-songs.indexOf(y)));let last='';
   const cnt={};for(const s of L){const h=(s.y||'')+'·'+s.a;cnt[h]=(cnt[h]||0)+1}
   $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a,s.id);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${esc(s.a)}</b><small>${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}</small></div></div>`:'';last=h;
     const mini=w&&c?`<img class="mini" src="${c}" alt="">`:'';
