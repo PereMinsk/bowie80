@@ -181,22 +181,27 @@ $('cta').onclick=()=>{if(!me){openReg(false);return}openReq()};
 function alertBox(m){$('conf').innerHTML=`<p style="margin:0">${esc(m)}</p><button class="big ghost" id="nogo">OK</button>`;$('conf').classList.add('on')}
 
 /* ---------- sign-up with a Bowie-fied photo ---------- */
-const cv=$('cv'),cx=cv.getContext('2d');let src=null,flt='natural',bolt={on:false,x:.4,y:.42,s:.7,r:0},eyes=false,zmk=false,lm=null;
+const cv=$('cv'),cx=cv.getContext('2d');let src=null,flt='natural',bolt={on:false,x:.4,y:.42,s:.7,r:0},eyes=false,mk=null,lm=null;
 // Ziggy make-up: four painted pieces, each pinned to the face by two points (eye corners, mouth corners)
 const ZM={circle:{x:528,y:29},eyeL:{x:294,y:373,a:[132,148],b:[371,172],la:33,lb:133},eyeR:{x:779,y:374,a:[91,166],b:[325,144],la:362,lb:263},lips:{x:545,y:754,a:[12,95],b:[420,93],la:61,lb:291}};
 for(const k in ZM){ZM[k].img=new Image();ZM[k].img.src='zig-'+k+'.webp'}
 function sim(p1,p2,q1,q2){const s=Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),t=Math.atan2(q2[1]-q1[1],q2[0]-q1[0])-Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);
   const c=s*Math.cos(t),n=s*Math.sin(t);return[c,n,-n,c,q1[0]-(c*p1[0]-n*p1[1]),q1[1]-(n*p1[0]+c*p1[1])]}
+// Scary Monsters (Pierrot): white face paint pinned by the outer eye corners, red lips by the mouth corners
+const SC={face:{a:[189,438],b:[706,431],la:33,lb:263},lips:{a:[14,54],b:[311,40],la:61,lb:291}};
+for(const k in SC){SC[k].img=new Image();SC[k].img.src='scm-'+k+'.webp'}
+function drawScary(W){const L=i=>[lm[i].x*W,lm[i].y*W];for(const k of ['face','lips']){const o=SC[k];if(!(o.img.complete&&o.img.naturalWidth))continue;
+  cx.save();cx.setTransform(...sim(o.a,o.b,L(o.la),L(o.lb)));cx.globalAlpha=k==='face'?.9:1;cx.drawImage(o.img,0,0);cx.restore()}}
 function drawZiggy(W){const L=i=>[lm[i].x*W,lm[i].y*W],mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],ok=o=>o.img.complete&&o.img.naturalWidth;
   const piece=(o,M,mode,al)=>{cx.save();cx.setTransform(...M);cx.globalCompositeOperation=mode;cx.globalAlpha=al;cx.drawImage(o.img,0,0);cx.restore()};
   for(const k of ['eyeL','eyeR','lips']){const o=ZM[k];if(!ok(o))continue;const M=sim(o.a,o.b,L(o.la),L(o.lb));piece(o,M,'multiply',.95);piece(o,M,'source-over',.3)}
   const g=k=>[ZM[k].x+(ZM[k].a[0]+ZM[k].b[0])/2,ZM[k].y+(ZM[k].a[1]+ZM[k].b[1])/2];const o=ZM.circle;
   if(ok(o)){const M=sim(g('eyeL'),g('eyeR'),mid(L(33),L(133)),mid(L(362),L(263)));M[4]+=M[0]*o.x+M[2]*o.y;M[5]+=M[1]*o.x+M[3]*o.y;piece(o,M,'source-over',.92)}}
 const BOLT=new Image();BOLT.src='bolt.webp';BOLT.onload=()=>draw();
-const F=[['natural','Natural'],['heroes','“Heroes”'],['ziggy','Ziggy'],['duke','Thin White Duke'],['blackstar','Blackstar'],['bolt','⚡ Aladdin bolt'],['zmk','✨ Ziggy make-up'],['eyes','👁 Bowie eyes']];
-function chips(){$('flt').innerHTML=F.map(([k,l])=>`<button data-f="${k}" class="${(k==='bolt'?bolt.on:k==='eyes'?eyes:k==='zmk'?zmk:flt===k)?'on':''}">${l}</button>`).join('');$('boltc').hidden=!bolt.on}
+const F=[['natural','Natural'],['vivid','Vivid'],['bw','Black & white'],['bolt','⚡ Aladdin bolt'],['mk:ziggy','✨ Ziggy'],['mk:scary','🎭 Scary Monsters'],['eyes','👁 Bowie eyes']];
+function chips(){$('flt').innerHTML=F.map(([k,l])=>`<button data-f="${k}" class="${(k==='bolt'?bolt.on:k==='eyes'?eyes:k.startsWith('mk:')?mk===k.slice(3):flt===k)?'on':''}">${l}</button>`).join('');$('boltc').hidden=!bolt.on}
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;
-  if(f==='bolt'){bolt.on=!bolt.on;if(bolt.on)findFace()}else if(f==='eyes'){eyes=!eyes;if(eyes)findFace()}else if(f==='zmk'){zmk=!zmk;if(zmk)findFace()}else flt=f;chips();draw()};
+  if(f==='bolt'){bolt.on=!bolt.on;if(bolt.on)findFace()}else if(f==='eyes'){eyes=!eyes;if(eyes)findFace()}else if(f.startsWith('mk:')){const v=f.slice(3);mk=mk===v?null:v;if(mk)findFace()}else flt=f;chips();draw()};
 $('bsz').oninput=e=>{bolt.s=e.target.value/100;draw()};$('brot').oninput=e=>{bolt.r=+e.target.value;draw()};
 // ---- face finder (MediaPipe, free, runs on the phone; ~4 MB the first time). Without it the bolt is placed by hand.
 let FL=null,FLp=null;
@@ -208,27 +213,24 @@ async function findFace(){if(!src||lm)return;const mine=src;say('Finding your fa
   try{await loadFL();if(src!==mine)return;const c=document.createElement('canvas');c.width=c.height=480;const m=Math.min(src.width,src.height);
     c.getContext('2d').drawImage(src,(src.width-m)/2,(src.height-m)/2,m,m,0,0,480,480);
     const r=FL.detect(c);lm=(r.faceLandmarks&&r.faceLandmarks[0])||null;
-    if(!lm){say('No face found. Try a photo where your face is bigger and facing the camera. The bolt you can place by hand.');eyes=false;zmk=false;chips();draw();return}
+    if(!lm){say('No face found. Try a photo where your face is bigger and facing the camera. The bolt you can place by hand.');eyes=false;mk=null;chips();draw();return}
     say('');placeBolt();draw()}
-  catch(e){say(eyes||zmk?'Make-up and eyes need a connection the first time. The bolt you can place by hand.':'');eyes=false;zmk=false;chips()}}
+  catch(e){say(eyes||mk?'Make-up and eyes need a connection the first time. The bolt you can place by hand.':'');eyes=false;mk=null;chips()}}
 // Aladdin Sane: the bolt runs from the forehead, over the right eye, down the cheek
 function placeBolt(){if(!lm)return;const P=i=>lm[i],re=[(P(33).x+P(133).x)/2,(P(33).y+P(133).y)/2],le=[(P(362).x+P(263).x)/2,(P(362).y+P(263).y)/2];
   const fh=Math.hypot(P(10).x-P(152).x,P(10).y-P(152).y);const roll=Math.atan2(le[1]-re[1],le[0]-re[0])*180/Math.PI;
   bolt.x=re[0]*.75+P(168).x*.25;bolt.y=re[1]+fh*.04;bolt.s=Math.min(1.1,fh*1.0);bolt.r=Math.max(-45,Math.min(45,roll));
   $('bsz').value=Math.round(bolt.s*100);$('brot').value=Math.round(bolt.r)}
-$('rph').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;lm=null;$('cvp').hidden=true;draw();if(bolt.on||eyes||zmk)findFace();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
-function duo(d,a,b,k,crush){for(let i=0;i<d.length;i+=4){let g=(d[i]*.299+d[i+1]*.587+d[i+2]*.114);g=(g-128)*k+128;if(crush)g=g<crush?0:(g-crush)*255/(255-crush);g=Math.max(0,Math.min(255,g))/255;
-  d[i]=a[0]+(b[0]-a[0])*g;d[i+1]=a[1]+(b[1]-a[1])*g;d[i+2]=a[2]+(b[2]-a[2])*g}}
+$('rph').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;lm=null;$('cvp').hidden=true;draw();if(bolt.on||eyes||mk)findFace();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
 function draw(){const W=480;cx.clearRect(0,0,W,W);if(!src)return;const m=Math.min(src.width,src.height);
   cx.drawImage(src,(src.width-m)/2,(src.height-m)/2,m,m,0,0,W,W);
   if(flt!=='natural'){const id=cx.getImageData(0,0,W,W),d=id.data;
-    if(flt==='heroes')duo(d,[8,8,8],[245,243,236],1.35);
-    if(flt==='ziggy')duo(d,[45,8,0],[255,178,95],1.25);
-    if(flt==='duke')duo(d,[6,8,16],[236,241,255],1.55);
-    if(flt==='blackstar')duo(d,[0,0,0],[250,250,250],1.4,70);
-    cx.putImageData(id,0,0);
-    if(flt==='blackstar'){const g=cx.createRadialGradient(W/2,W/2,W*.3,W/2,W/2,W*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.85)');cx.fillStyle=g;cx.fillRect(0,0,W,W)}}
-  if(zmk&&lm)drawZiggy(W);
+    for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+      if(flt==='bw'){const v=Math.max(0,Math.min(255,(g-128)*1.25+128));d[i]=d[i+1]=d[i+2]=v}
+      else for(let c=0;c<3;c++)d[i+c]=Math.max(0,Math.min(255,((g+(d[i+c]-g)*1.7)-128)*1.08+128))}
+    cx.putImageData(id,0,0)}
+  if(mk==='ziggy'&&lm)drawZiggy(W);
+  if(mk==='scary'&&lm)drawScary(W);
   if(eyes&&lm){const ic=lm[473],ie=lm[474];const r=Math.hypot(ic.x-ie.x,ic.y-ie.y)*W;const x=ic.x*W,y=ic.y*W; // one dilated pupil, like his left eye
     const g=cx.createRadialGradient(x,y,0,x,y,r*.95);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.7,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');
     cx.save();cx.globalCompositeOperation='multiply';cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*.95,0,7);cx.fill();cx.restore();
