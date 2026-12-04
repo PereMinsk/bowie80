@@ -74,8 +74,14 @@ li.me b{color:var(--c)}
 .cvo{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}.cvo>*{pointer-events:auto}.cvo[hidden]{display:none}
 .cvo .seg{margin:0;gap:0;background:rgba(0,0,0,.6);border-radius:99px;padding:3px;backdrop-filter:blur(6px)}.cvo .seg button{flex:none;padding:7px 14px;border:0;border-radius:99px;font-size:13px;color:#ddd}.cvo .seg button.on{background:#fff;color:#000}
 #areset{padding:8px 12px;border-radius:99px;border:0;background:rgba(0,0,0,.6);color:#fff;font:600 13px Inter,sans-serif;backdrop-filter:blur(6px)}
-.tools{display:flex;gap:6px;margin-top:12px}.tools button{flex:1;padding:9px 0;border-radius:10px;background:#26262b;color:var(--mute);font:600 13px Inter,sans-serif;border:0}.tools button.on{background:#fff;color:#000}
-#aval{width:100%;margin:14px 0 4px;height:28px}
+.cvo{bottom:10px;align-items:flex-start}
+.vt{position:absolute;right:0;top:50px;display:flex;flex-direction:column;gap:8px}
+.vt button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;backdrop-filter:blur(6px)}
+.vt button.on{background:#fff;color:#000}
+.vs{position:absolute;right:52px;top:50px;width:46px;height:min(62%,230px);background:rgba(0,0,0,.6);border-radius:23px;backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;padding:8px 0}
+.vs[hidden]{display:none}.vs b{font:700 11px Inter,sans-serif;color:#fff;margin-bottom:4px}
+.vsw{flex:1;width:100%;position:relative}
+#aval{position:absolute;left:50%;top:50%;width:170px;transform:translate(-50%,-50%) rotate(-90deg);margin:0;accent-color:#fff}
 .cv canvas{width:100%;height:100%;display:block}
 .cv p{position:absolute;color:var(--mute);text-align:center;padding:20px;margin:0}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px}
@@ -101,13 +107,11 @@ input[type=range]{width:100%;accent-color:var(--c)}
     <input class="inp" id="rname" maxlength="24" autocomplete="nickname" placeholder="e.g. Ziggy Marta">
     <label class="file">Take a selfie (or pick a photo)<input type="file" id="rph" accept="image/*" capture="user"></label>
     <div class="cv" id="cvw"><canvas id="cv" width="480" height="480"></canvas><p id="cvp">Strike your best Bowie pose.</p>
-      <div class="cvo" id="cvo" hidden><div class="seg" id="mkt"><button data-t="face" class="on">Eyes</button><button data-t="lips">Mouth</button></div><button type="button" id="areset" aria-label="Reset to automatic">↺ Auto</button></div></div>
+      <div class="cvo" id="cvo" hidden><div class="seg" id="mkt"><button data-t="face" class="on">Eyes</button><button data-t="lips">Mouth</button></div><button type="button" id="areset" aria-label="Reset to automatic">↺ Auto</button>
+        <div class="vt" id="atool"><button data-k="s" aria-label="Size">⤢</button><button data-k="sx" aria-label="Width">↔</button><button data-k="sy" aria-label="Height">↕</button><button data-k="r" aria-label="Angle">⟲</button></div>
+        <div class="vs" id="vs" hidden><b id="vsl"></b><div class="vsw"><input type="range" id="aval" min="40" max="200" value="100" aria-label="Adjust"></div></div></div></div>
     <div class="chips" id="flt"></div>
     <p class="hint" id="face" hidden></p>
-    <div id="mkc" hidden>
-      <div class="tools" id="atool"><button data-k="s" class="on">Size</button><button data-k="sx">Width</button><button data-k="sy">Height</button><button data-k="r">Angle</button></div>
-      <input type="range" id="aval" min="40" max="200" value="100" aria-label="Adjust">
-      <p class="hint">Or on the photo: drag with one finger, pinch or twist with two.</p></div>
     <div id="boltc" hidden><label class="lab" for="bsz">Bolt size · drag it with one finger, pinch or twist with two</label><input type="range" id="bsz" min="20" max="110" value="70"><label class="lab" for="brot">Bolt angle</label><input type="range" id="brot" min="-45" max="45" value="0"></div>
     <p class="hint">Your photo only appears on the big screen when it’s your turn and in the final ranking.</p>
   </div>
@@ -213,12 +217,12 @@ for(const k in MASKS)for(const p of ['face','lips']){const o=MASKS[k][p];if(!o)c
 const A0=()=>({dx:0,dy:0,s:1,sx:1,sy:1,r:0});let ADJ={face:A0(),lips:A0()},tgt='face';
 function adjT(part,pv,M,W){const a=ADJ[part];cx.setTransform(1,0,0,1,0,0);cx.translate(pv[0]+a.dx*W,pv[1]+a.dy*W);cx.rotate(a.r*Math.PI/180);cx.scale(a.s*a.sx,a.s*a.sy);cx.translate(-pv[0],-pv[1]);cx.transform(...M)}
 const hasLips=()=>mk==='ziggy'||!!(MASKS[mk]&&MASKS[mk].lips);
-let tool='s';const RG={s:[40,200],sx:[50,200],sy:[50,200],r:[-45,45]};
-function syncAdj(){const on=!!(mk&&lm);$('mkc').hidden=!on;$('cvo').hidden=!on;if(!on)return;if(!hasLips())tgt='face';
+let tool=null;const RG={s:[40,200],sx:[50,200],sy:[50,200],r:[-45,45]},TL={s:'Size',sx:'Width',sy:'Height',r:'Angle'};
+function syncAdj(){const on=!!(mk&&lm);$('cvo').hidden=!on;if(!on){tool=null;return}if(!hasLips())tgt='face';
   [...$('mkt').children].forEach(b=>{b.classList.toggle('on',b.dataset.t===tgt);b.hidden=b.dataset.t==='lips'&&!hasLips()});$('mkt').hidden=!hasLips();
-  [...$('atool').children].forEach(b=>b.classList.toggle('on',b.dataset.k===tool));
-  const v=ADJ[tgt][tool],e=$('aval');e.min=RG[tool][0];e.max=RG[tool][1];e.value=tool==='r'?Math.round(v):Math.round(v*100)}
-function resetAdj(){ADJ={face:A0(),lips:A0()};tgt='face';syncAdj()}
+  [...$('atool').children].forEach(b=>b.classList.toggle('on',b.dataset.k===tool));$('vs').hidden=!tool;if(!tool)return;
+  const v=ADJ[tgt][tool],e=$('aval');e.min=RG[tool][0];e.max=RG[tool][1];e.value=tool==='r'?Math.round(v):Math.round(v*100);$('vsl').textContent=TL[tool]}
+function resetAdj(){ADJ={face:A0(),lips:A0()};tgt='face';tool=null;syncAdj()}
 function drawMask(name,W){const L=i=>[lm[i].x*W,lm[i].y*W],M=MASKS[name];for(const p of ['face','lips']){const o=M[p];if(!o||!(o.img.complete&&o.img.naturalWidth))continue;
   const mid=(i,j)=>{const a=L(i),b=L(j);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
   const q=p==='lips'?[L(61),L(291)]:o.centers?[mid(33,133),mid(362,263)]:o.eye?[L(33),L(133)]:[L(33),L(263)];
@@ -284,7 +288,7 @@ cv.onpointermove=e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(e.pointerId,po
   syncAdj();draw()};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);const a=ADJ[tgt];g0=pts.size===1?{p:[...pts.values()][0],a0:{...a}}:null};
 $('mkt').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tgt=b.dataset.t;syncAdj()};
-$('atool').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;tool=b.dataset.k;syncAdj()};
+$('atool').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;tool=tool===b.dataset.k?null:b.dataset.k;syncAdj()};
 $('aval').oninput=e=>{const v=+e.target.value;ADJ[tgt][tool]=tool==='r'?v:v/100;draw()};
 $('areset').onclick=()=>{ADJ[tgt]=A0();syncAdj();draw()};
 function out(){if(!src)return null;const o=document.createElement('canvas');o.width=o.height=320;o.getContext('2d').drawImage(cv,0,0,320,320);return o.toDataURL('image/jpeg',.8)}
