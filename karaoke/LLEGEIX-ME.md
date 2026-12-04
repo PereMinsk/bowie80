@@ -36,6 +36,8 @@ La pantalla gran guarda tot l'estat al mateix ordinador i la festa continua: Sin
 L'app llegeix l'estructura de carpetes. Al panell de control (tecla **C**) tria **Load video folder** i selecciona la carpeta `karaoke` sencera.
 
 - **Any i disc**: surten del nom de cada subcarpeta (`1977 Heroes`, `1983 let_s dance`, `1995 outside`…). Si una carpeta només té l'any (`1966`) o no en té (`Films _ Other`), l'any i el disc surten de la fitxa de cada cançó.
+- **Criteri de carpetes**: una carpeta per disc o per single, sempre `ANY Títol` (`1981 Under Pressure`, `1986 Labyrinth`), encara que només hi hagi una cançó. Un single a la seva carpeta surt com a «Single» (o «Single (with Queen)»…).
+- **Portada**: a cada carpeta, `00 Títol.png` (PNG transparent amb funda i disc).
 - **Imatge del LP**: posa un PNG amb transparència dins la carpeta del disc. Si n'hi ha més d'un, s'agafa el que comença per `00`. Si una cançó necessita la seva pròpia portada (singles, bandes sonores), posa-li un PNG amb el nom de la cançó (per exemple `Under Pressure.png`) a la mateixa carpeta.
 - **Títol**: es neteja sol del nom del fitxer, encara que porti coses com «- David Bowie (KARAOKE) - MrEntertainerKaraoke (720p, h264)» o «_» en lloc d'apòstrofs.
 - **Anècdotes**: n'hi ha per a totes les cançons que hi ha ara. Una cançó nova que no reconegui surt igualment, però sense anècdota.

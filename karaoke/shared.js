@@ -83,7 +83,9 @@ function buildCatalog(files){
       const t0=cleanTitle(f.name),inf=infoFor(t0);const t=inf?inf.t:t0;let id=key(t);
       if(seen[id]){if(seen[id].size===f.size)continue;let n=2;while(seen[id+n])n++;id=id+n}
       seen[id]={size:f.size};
-      const album=fi.album||(inf&&inf.a)||'Singles & rarities';const year=fi.year||(inf&&inf.y)||null;
+      // a single in its own folder ("1981 Under Pressure") keeps its 'Single (with Queen)' label
+      const solo=inf&&/^single/i.test(inf.a)&&fi.album&&(key(t).includes(key(fi.album))||key(fi.album).includes(key(t)));
+      const album=(solo?inf.a:fi.album)||(inf&&inf.a)||'Singles & rarities';const year=fi.year||(inf&&inf.y)||null;
       const ak=inf&&!/^single/i.test(inf.a)?key(inf.a):'';const own=imgs.find(x=>x!==def&&x.k&&(x.k.includes(key(t))||key(t).includes(x.k)))||(ak&&imgs.find(x=>x!==def&&x.k===ak));const im=own||def;
       if(im&&!im.url)im.url=URL.createObjectURL(im.f);
       out.push({id,t:t+(id!==key(t)?' (alt. version)':''),a:album,full:fullOf(album),y:year,b:inf?inf.b:'',c:colOf(album),known:!!AL[album],lp:im?im.url:null,file:f,folder,order:out.length})}}
