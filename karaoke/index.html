@@ -96,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--c)}
     <div class="cv" id="cvw"><canvas id="cv" width="480" height="480"></canvas><p id="cvp">Strike your best Bowie pose.</p></div>
     <div class="chips" id="flt"></div>
     <p class="hint" id="face" hidden></p>
-    <div id="boltc" hidden><label class="lab" for="bsz">Bolt size · drag it on the photo</label><input type="range" id="bsz" min="20" max="110" value="70"><label class="lab" for="brot">Bolt angle</label><input type="range" id="brot" min="-45" max="45" value="0"></div>
+    <div id="boltc" hidden><label class="lab" for="bsz">Bolt size · drag it with one finger, pinch or twist with two</label><input type="range" id="bsz" min="20" max="110" value="70"><label class="lab" for="brot">Bolt angle</label><input type="range" id="brot" min="-45" max="45" value="0"></div>
     <p class="hint">Your photo only appears on the big screen when it’s your turn and in the final ranking.</p>
   </div>
   <button class="big" id="rgo">I’m in</button>
@@ -227,8 +227,16 @@ function draw(){const W=480;cx.clearRect(0,0,W,W);if(!src)return;const m=Math.mi
     cx.globalCompositeOperation='multiply';cx.drawImage(BOLT,-w/2,-h/2,w,h); // painted on the skin
     cx.globalCompositeOperation='source-over';cx.globalAlpha=.35;cx.drawImage(BOLT,-w/2,-h/2,w,h);cx.restore()}}
 let drag=false;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-cv.onpointerdown=e=>{if(!bolt.on||!src)return;drag=true;cv.setPointerCapture(e.pointerId);[bolt.x,bolt.y]=pos(e);draw()};
-cv.onpointermove=e=>{if(!drag)return;[bolt.x,bolt.y]=pos(e);draw()};cv.onpointerup=()=>drag=false;
+// one finger moves the bolt; two fingers pinch to resize and twist to rotate
+const pts=new Map();let g0=null;
+const two=()=>{const [a,b]=[...pts.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1]),a:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,c:[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
+cv.onpointerdown=e=>{if(!bolt.on||!src)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,pos(e));
+  if(pts.size===2){const t=two();g0={...t,s:bolt.s,r:bolt.r,x:bolt.x,y:bolt.y}}else if(pts.size===1){g0=null;[bolt.x,bolt.y]=pos(e);draw()}};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,pos(e));
+  if(pts.size>=2&&g0){const t=two();bolt.s=Math.max(.2,Math.min(1.1,g0.s*t.d/Math.max(.01,g0.d)));bolt.r=Math.max(-45,Math.min(45,g0.r+t.a-g0.a));
+    bolt.x=g0.x+t.c[0]-g0.c[0];bolt.y=g0.y+t.c[1]-g0.c[1];$('bsz').value=Math.round(bolt.s*100);$('brot').value=Math.round(bolt.r)}
+  else if(pts.size===1&&!g0)[bolt.x,bolt.y]=pos(e);draw()};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size<2)g0=pts.size?{done:1}:null};
 function out(){if(!src)return null;const o=document.createElement('canvas');o.width=o.height=320;o.getContext('2d').drawImage(cv,0,0,320,320);return o.toDataURL('image/jpeg',.8)}
 function openReg(edit){$('reg').classList.add('on');$('regx').hidden=!edit;$('rname').value=me?me.name:'';chips();if(me&&me.photo&&!src){const i=new Image();i.onload=()=>{src=i;$('cvp').hidden=true;draw()};i.src=me.photo}}
 $('regx').onclick=()=>$('reg').classList.remove('on');
