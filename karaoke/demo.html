@@ -52,7 +52,7 @@ function seed(){try{for(const k of Object.keys(localStorage))if(k.startsWith('b8
   for(const u of (window.B80_DEMO||{}).users||[])localStorage.setItem('b80-me-'+u.id.replace('demo-',''),JSON.stringify({uid:u.id,name:u.name,photo:u.photo}))}catch(e){}}
 function build(){
   document.getElementById('st').innerHTML='<iframe title="Pantalla gran" src="stage.html?demo"></iframe>';
-  document.getElementById('phs').innerHTML=P.map(([k,l])=>`<div><p class="lab">${l.toUpperCase()}</p><div class="ph"><iframe title="${l}" src="index.html?as=${k}"></iframe></div></div>`).join('');
+  document.getElementById('phs').innerHTML=P.map(([k,l])=>`<div><p class="lab">${l.toUpperCase()}</p><div class="ph"><iframe title="${l}" src="index.html?as=${k}&demo"></iframe></div></div>`).join('');
   fit()}
 function fit(){const s=document.querySelector('.stage iframe');if(s){const w=s.parentNode.clientWidth;s.style.transform=`scale(${w/1600})`}
   for(const f of document.querySelectorAll('.ph iframe')){const w=f.parentNode.clientWidth;f.style.transform=`scale(${w/390})`}}

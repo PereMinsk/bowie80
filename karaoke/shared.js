@@ -106,7 +106,8 @@ return{songs,byId,setCatalog,buildCatalog,coverColour,match,norm,key,esc,ink,ERA
 /* Sync: Firebase Realtime Database when configured, otherwise a local same-browser bus (for testing) */
 window.Sync=(function(){
   const C=window.B80_CONFIG||{};const ROOT='parties/'+(C.party||'bowie80');
-  if(C.firebase&&C.firebase.apiKey&&window.firebase&&firebase.database){
+  const DEMO=/[?&]demo\b/.test(location.search); // the demo always runs on the local bus, never touches the real party
+  if(!DEMO&&C.firebase&&C.firebase.apiKey&&window.firebase&&firebase.database){
     try{firebase.initializeApp(C.firebase);const db=firebase.database();const R=p=>db.ref(ROOT+'/'+p);
       return{mode:'online',on:(p,cb)=>R(p).on('value',s=>cb(s.val())),set:(p,v)=>R(p).set(v).catch(()=>{}),update:(p,v)=>R(p).update(v).catch(()=>{}),
         push:(p,v)=>{const r=R(p).push();r.set(v).catch(()=>{});return r.key},remove:p=>R(p).remove().catch(()=>{}),
