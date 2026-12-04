@@ -215,7 +215,7 @@ Sync.on('queue',v=>{S.queue=Array.isArray(v)?v.filter(Boolean):v?Object.values(v
 Sync.on('vote',v=>{S.vote=v;render()});Sync.on('now',v=>{S.now=v;render()});
 Sync.on('status',v=>{S.status=v||{};render()});Sync.on('avail',v=>{S.avail=v?Object.values(v):null;if($('req').classList.contains('on'))list()});
 Sync.on('final',v=>{S.final=!!v;render()});
-Sync.on('covers',v=>{S.covers=v||{};if($('req').classList.contains('on'))list()});
+Sync.on('covers2',v=>{S.covers=v||{};if($('req').classList.contains('on'))list()});
 Sync.on('catalog',v=>{setCatalog(Array.isArray(v)?v.filter(Boolean):v?Object.values(v):[]);render();if($('req').classList.contains('on'))list()});
 let ct;Sync.onConn(c=>{clearTimeout(ct);if(c)$('banner').classList.remove('on');else ct=setTimeout(()=>$('banner').classList.add('on'),4000)});
 chips();
