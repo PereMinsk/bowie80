@@ -88,6 +88,20 @@
   .choice input:focus-visible + label{box-shadow:4px 4px 0 var(--blue)}
   .deadline{margin-top:14px;padding:10px 12px;border-left:4px solid var(--red);background:#fff;font-size:14px;font-weight:600}
   .deadline b{color:var(--red)}
+  .seats{margin:0 0 22px;padding:14px 16px;background:var(--ink);color:var(--paper)}
+  .seats[hidden]{display:none}
+  .seats-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .seats-top b{font-family:"Anton",sans-serif;font-weight:400;font-size:44px;line-height:1;color:var(--paper)}
+  .seats-top span{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+  .seats .bar{margin-top:10px;height:8px;background:rgba(245,240,230,.18)}
+  .seats .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .8s ease}
+  .seats.low .seats-top b{color:var(--red)}
+  .seats.full{background:var(--red)}
+  .seats.full .seats-top b{color:var(--paper)}
+  .seats.full .bar i{background:var(--paper)}
+  .full-note{display:none;margin:0 0 12px;padding:12px 14px;border:2px solid var(--red);font-size:15px;font-weight:600;background:#fff}
+  .is-full .full-note{display:block}
+  .is-full .deadline{display:none}
   .song-wrap[hidden]{display:none}
   .tile h4 small{display:block;font-family:"Inter",sans-serif;font-size:11px;font-weight:800;letter-spacing:.25em;color:var(--red);margin-bottom:6px}
 
@@ -146,9 +160,15 @@
       <div class="fact wide"><b>On</b><span id="f-place"></span></div>
     </div>
 
+    <div class="seats" id="seats" hidden aria-live="polite">
+      <div class="seats-top"><b id="seats-left">–</b><span id="seats-label">places lliures</span></div>
+      <div class="bar"><i id="seats-bar"></i></div>
+    </div>
+
     <form id="rsvp" novalidate>
       <h2>Let's Dance</h2>
       <p class="sub">Confirma'ns si vens… o si no podràs venir. Les dues respostes ens ajuden!</p>
+      <p class="full-note">Sold out! Ja som 60 i no queden places. Apunta't a la <b>llista d'espera</b>: si algú es dona de baixa, et direm alguna cosa.</p>
       <div class="choice" role="radiogroup" aria-label="Vens a la festa?">
         <input type="radio" name="status" id="st-yes" value="yes" checked><label for="st-yes">Vinc!</label>
         <input type="radio" name="status" id="st-no" value="no"><label for="st-no">No puc venir</label>
@@ -178,6 +198,10 @@
       <h2>Heroes!</h2>
       <p>Ja ets a la llista. Ens veiem a la pista, i no li diguis on és, que encara la busca.</p>
       <p class="pay">Últim pas: fes un Bizum de 20 € al Zai abans del 25 de desembre. Sense Bizum, la plaça no queda reservada.</p>
+    </div>
+    <div class="done" id="done-wait">
+      <h2>Waiting Room</h2>
+      <p>T'hem apuntat a la llista d'espera. Si s'allibera alguna plaça, et direm alguna cosa per confirmar-la i fer el Bizum. No facis el Bizum fins que no t'avisem!</p>
     </div>
     <div class="done" id="done-no">
       <h2>Changes</h2>
@@ -247,6 +271,7 @@ var CONFIG = {
   time:  "22 h",
   place: "La Bacanal",
   mapUrl: "https://maps.app.goo.gl/cqtD6J8fcMHhVHr88",
+  capacity: 60,
   endpoint: "https://script.google.com/macros/s/AKfycbytf_NVuWkhPH2i4vuTy2MuDx7zwVa80kfLtf6PhBnm9RiipmdfEK59xrJ9UqcgpcE/exec"
 };
 /* ===================== */
@@ -261,28 +286,63 @@ if (CONFIG.mapUrl) {
 
 var form = document.getElementById("rsvp"), msg = document.getElementById("msg"), btn = document.getElementById("send");
 var songWrap = document.getElementById("song-wrap");
+var yesInput = document.getElementById("st-yes"), yesLabel = document.querySelector('label[for="st-yes"]');
+var seats = document.getElementById("seats"), seatsLeft = document.getElementById("seats-left"), seatsLabel = document.getElementById("seats-label"), seatsBar = document.getElementById("seats-bar");
+var isFull = false;
+
 function status(){ return form.querySelector('input[name="status"]:checked').value; }
 function syncStatus(){
-  var no = status() === "no";
-  songWrap.hidden = no;
-  btn.textContent = no ? "Envia la baixa" : "M'apunto";
+  var st = status();
+  songWrap.hidden = st === "no";
+  btn.textContent = st === "no" ? "Envia la baixa" : (st === "wait" ? "Apunta'm a la llista d'espera" : "M'apunto");
 }
 Array.prototype.forEach.call(form.querySelectorAll('input[name="status"]'), function(r){ r.addEventListener("change", syncStatus); });
+
+function showSeats(confirmed){
+  var cap = CONFIG.capacity, left = Math.max(0, cap - confirmed);
+  isFull = left === 0;
+  seats.hidden = false;
+  seats.classList.toggle("full", isFull);
+  seats.classList.toggle("low", !isFull && left <= 10);
+  seatsLeft.textContent = isFull ? "SOLD OUT" : left;
+  seatsLabel.textContent = isFull ? "" : (left === 1 ? "plaça lliure de " + cap + "!" : "places lliures de " + cap);
+  seatsBar.style.width = Math.min(100, confirmed / cap * 100) + "%";
+  document.querySelector(".card").classList.toggle("is-full", isFull);
+  if (isFull) { yesInput.value = "wait"; yesLabel.textContent = "Llista d'espera"; }
+  else { yesInput.value = "yes"; yesLabel.textContent = "Vinc!"; }
+  syncStatus();
+}
+function loadSeats(){
+  return fetch(CONFIG.endpoint + "?action=count", { cache: "no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(d){ if (typeof d.confirmed === "number") { if (d.capacity) CONFIG.capacity = d.capacity; showSeats(d.confirmed); } return d; })
+    .catch(function(){ return null; });
+}
 syncStatus();
+loadSeats();
+
 form.addEventListener("submit", function(e){
   e.preventDefault();
   msg.className = "msg"; msg.textContent = "";
-  var st = status(), name = form.name.value.trim(), song = st === "no" ? "" : form.song.value.trim();
+  var name = form.name.value.trim();
   if (form.website.value) return;
   if (!name) { msg.className = "msg err"; msg.textContent = "Necessitem el teu nom i cognom (o un sobrenom inconfusible)."; form.name.focus(); return; }
   if (name.indexOf(" ") < 0 && name.length < 4) { msg.className = "msg err"; msg.textContent = "Afegeix-hi el cognom, que segur que hi ha algú que es diu igual!"; form.name.focus(); return; }
   btn.disabled = true; btn.textContent = "Enviant…";
-  fetch(CONFIG.endpoint, { method: "POST", mode: "no-cors", body: new URLSearchParams({ status: st, name: name, song: song }) })
-    .then(function(){ form.style.display = "none"; document.getElementById(st === "no" ? "done-no" : "done-yes").style.display = "block"; })
-    .catch(function(){
-      btn.disabled = false; syncStatus();
-      msg.className = "msg err"; msg.textContent = "Alguna cosa ha fallat. Torna-ho a provar.";
-    });
+  // re-check seats right before sending, in case the last ones just went
+  var check = status() === "no" ? Promise.resolve(null) : loadSeats();
+  check.then(function(){
+    var st = status(), song = st === "no" ? "" : form.song.value.trim();
+    return fetch(CONFIG.endpoint, { method: "POST", mode: "no-cors", body: new URLSearchParams({ status: st, name: name, song: song }) })
+      .then(function(){
+        form.style.display = "none";
+        document.getElementById(st === "no" ? "done-no" : (st === "wait" ? "done-wait" : "done-yes")).style.display = "block";
+        if (st === "yes") setTimeout(loadSeats, 1500);
+      });
+  }).catch(function(){
+    btn.disabled = false; syncStatus();
+    msg.className = "msg err"; msg.textContent = "Alguna cosa ha fallat. Torna-ho a provar.";
+  });
 });
 </script>
 </body>
