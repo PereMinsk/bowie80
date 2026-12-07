@@ -123,6 +123,9 @@ body.ctlopen #cbtn,body.ctlopen #stop{display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:99px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.rise,.pulse,.spin{animation:none}.disc{transition:none}}
+#dlg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.7);display:grid;place-items:center}#dlg[hidden]{display:none}
+.dlgc{background:#1a1a1d;border-radius:20px;padding:28px;width:min(440px,90vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}.dlgc h3{margin:0 0 10px;font:800 22px Inter,sans-serif;color:#fff}.dlgc p{margin:0 0 22px;color:#bbb;font:400 15px/1.45 Inter,sans-serif}
+.dlgc .row{display:flex;gap:10px;justify-content:flex-end}.btn.danger{background:#c0392b;color:#fff}
 </style>
 </head>
 <body>
@@ -146,11 +149,12 @@ body.ctlopen #cbtn,body.ctlopen #stop{display:none}
       <div class="res" id="ares"></div></div>
     <div><h4>Queue</h4><div class="ql" id="cq"></div></div>
     <div><h4>Sung so far (vote counts only)</h4><div class="ql" id="cp"></div></div>
-    <div><h4>End of the night</h4><div class="row"><button class="btn" id="fin">Finish & reveal top 5</button><button class="btn" id="wipe">Clear all party data</button><button class="btn" id="demo">Load demo (organisers)</button></div>
+    <div><h4>End of the night</h4><div class="row"><button class="btn" id="fin">Finish & reveal top 5</button><button class="btn" id="qclear">Empty the queue</button><button class="btn" id="wipe">Clear all party data</button><button class="btn" id="demo">Load demo (organisers)</button></div>
       <p class="stat" style="margin:8px 0 0">Pick the whole <b>karaoke</b> folder: year and album come from each subfolder (“1977 Heroes”), the LP from the PNG inside it.<br>Keys: Space = Sing · → = Skip singer (during a song: → stops it) · C = this panel</p></div>
   </div>
 </aside>
 <div class="toast" id="toast"></div>
+<div id="dlg" hidden><div class="dlgc"><h3 id="dlgt"></h3><p id="dlgp"></p><div class="row"><button class="btn" id="dlgno">Cancel</button><button class="btn danger" id="dlgok">Empty it</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
@@ -319,6 +323,13 @@ const tog=o=>{o=$('ctl').classList.toggle('on',o);$('ctlbg').classList.toggle('o
 $('cbtn').onclick=()=>tog(true);$('ctlbg').onclick=()=>tog(false);$('cx').onclick=()=>tog(false);
 let finArm=0;$('fin').onclick=()=>{if(Date.now()-finArm>3000){finArm=Date.now();$('fin').textContent='Click again to confirm';setTimeout(()=>$('fin').textContent='Finish & reveal top 5',3000);return}
   st.finished=true;st.voteOpen=null;save();publish();tog(false);startFinal()};
+// empty the queue (testing / reset), with a warning first
+function ask(t,p,ok,fn){$('dlgt').textContent=t;$('dlgp').textContent=p;$('dlgok').textContent=ok;$('dlg').hidden=false;
+  $('dlgok').onclick=()=>{$('dlg').hidden=true;fn()};$('dlgno').onclick=()=>{$('dlg').hidden=true}}
+$('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').hidden=true};
+$('qclear').onclick=()=>{const q=pending();if(!q.length){toast('The queue is already empty');return}
+  ask('Empty the whole queue?',`This removes all ${q.length} waiting request${q.length>1?'s':''} for everyone. Singers, songs already sung and votes stay. It can't be undone.`,'Empty it',()=>{
+    q.forEach(e=>{st.status[e.rid]='skipped'});st.next=null;toast('Queue emptied');changed()})};
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>3000){wipeArm=Date.now();$('wipe').textContent='Click again: erases everything';setTimeout(()=>$('wipe').textContent='Clear all party data',3000);return}
   for(const p of ['users','reqs','votes','queue','now','vote','status','avail','final'])Sync.remove(p);
   st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false};save();$('final').classList.remove('on');toast('Party data cleared');changed()};
