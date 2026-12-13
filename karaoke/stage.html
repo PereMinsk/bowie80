@@ -345,7 +345,9 @@ $('demo').onclick=()=>{const D=window.B80_DEMO;if(!D)return;const t=Date.now()-3
 
 /* ---------- ranking & final countdown ---------- */
 function ranking(){
-  const per=st.perfs.map(p=>{const v=Object.values(st.votes[p.rid]||{}).map(Number).filter(n=>n>=1&&n<=10);return{...p,n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}).filter(p=>p.n>=CFG.minVotes);
+  const per=st.perfs.map(p=>{const v=Object.values(st.votes[p.rid]||{}).map(Number).filter(n=>n>=1&&n<=10);return{...p,n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}).filter(p=>p.n>=1);
+  const need=per.some(p=>p.n>=CFG.minVotes)?CFG.minVotes:1; // few phones (tests, small rooms): rank everything that got a vote
+  per.splice(0,per.length,...per.filter(p=>p.n>=need));
   const by={};for(const p of per){(by[p.uid]=by[p.uid]||[]).push(p)}
   const rows=Object.entries(by).map(([u,ps])=>{const best=ps.reduce((a,b)=>b.avg>a.avg?b:a);const all=ps.reduce((a,b)=>a+b.avg,0)/ps.length;return{uid:u,best,all,count:ps.length}});
   const r2=x=>Math.round(x*100)/100;
@@ -356,7 +358,7 @@ let fin={list:[],step:0};
 function startFinal(){fin={list:ranking(),step:0};$('final').classList.add('on');renderFinal()}
 function renderFinal(){
   const L=fin.list,n=L.length,el=$('final');
-  if(!n){el.innerHTML=`<div class="intro"><div><h1 class="X">No ranking yet</h1><p>No performance has ${CFG.minVotes} or more votes. Press Esc to go back.</p></div></div>`;return}
+  if(!n){el.innerHTML=`<div class="intro"><div><h1 class="X">No ranking yet</h1><p>Nobody has voted yet. Press Esc to go back.</p></div></div>`;return}
   if(fin.step===0){setAccent('#f2f0ea');el.innerHTML=`<div class="fh"><span>BOWIE 80 · THE KARAOKE</span><span>Space to reveal</span></div><div class="intro"><div><p>The votes are in.</p><h1 class="X rise">The top ${n}</h1><p>Countdown from ${n} to 1</p></div></div>`;return}
   const idx=n-fin.step;const r=L[idx];const s=byId(r.best.songId);setAccent(s.c);const ph=uphoto(r.uid),nm=uname(r.uid);
   const prev=L.slice(idx+1).map((x,j)=>`<div><i style="${uphoto(x.uid)?`background-image:url('${uphoto(x.uid)}')`:''};display:grid;place-items:center;font:800 1.2vw Archivo;color:var(--c)">${uphoto(x.uid)?'':esc(uname(x.uid).slice(0,1))}</i>${idx+2+j}. ${esc(uname(x.uid))} · ${x.best.avg.toFixed(2)}</div>`).join('');

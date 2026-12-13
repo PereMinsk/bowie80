@@ -31,6 +31,7 @@ h1{font-size:44px;margin:20px 0 4px}
 .card h2{font-size:26px;margin:4px 0 12px}
 .sc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .sc button{height:48px;border-radius:999px;border:1.5px solid #3a3a40;font-weight:700;font-size:18px}
+#fvote{background:var(--card);border-radius:16px;padding:10px 12px 12px;margin:0 0 12px;border:1.5px solid var(--c)}#fvote small{display:block;font-size:12px;opacity:.75;margin-bottom:8px}#fvote .sc{grid-template-columns:repeat(10,1fr);gap:4px}#fvote .sc button{height:34px;font-size:14px;padding:0}
 .sc button.on{background:var(--c);border-color:var(--c);color:var(--ci)}
 .ok{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .sec{font-weight:600;font-size:13px;color:var(--mute);margin:24px 0 4px}
@@ -123,6 +124,7 @@ input[type=range]{width:100%;accent-color:var(--c)}
 
 <section class="sheet" id="req" aria-label="Pick a song">
   <div class="sh"><b class="X">Pick a song</b><button class="x" id="reqx">Close</button></div>
+  <div class="fv" id="fvote" hidden></div>
   <input class="inp" id="rq" type="search" placeholder="Search song, album or year" autocomplete="off">
   <p class="rules" id="rules"></p>
   <div class="conf" id="conf"></div>
@@ -167,6 +169,8 @@ function render(){
     else{const my=myVotes[v.rid];vote=`<div class="card"><small>${S.now&&S.now.rid===v.rid?'On stage now':'Just sang'} · rate it, it’s secret</small><h2 class="X">${esc(v.name)} · ${esc(s?s.t:'')}</h2>
       <div class="sc" id="sc">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-v="${n}" class="${my===n?'on':''}" aria-label="Score ${n}">${n}</button>`).join('')}</div>
       <p class="ok">${my?`You gave ${my}. You can change it until the next singer starts.`:'Voting closes when the next singer starts.'}</p></div>`}}
+  const fv=$('fvote');if(v&&!S.final&&v.uid!==me.uid){const s=byId(v.songId),my=myVotes[v.rid];
+    fv.innerHTML=`<small>🗳 ${S.now&&S.now.rid===v.rid?'On stage now':'Just sang'}: <b>${esc(v.name)}</b> · ${esc(s?s.t:'')}${my?` · you gave ${my}`:' · rate it, it’s secret'}</small><div class="sc">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-v="${n}" class="${my===n?'on':''}" aria-label="Score ${n}">${n}</button>`).join('')}</div>`;fv.hidden=false}else{fv.hidden=true;fv.innerHTML=''}
   const nowRow=S.now?`<li><span class="n">♪</span><div><b>${esc(S.now.name)}</b><small>${esc((byId(S.now.songId)||{t:''}).t)}</small></div><em>on stage</em></li>`:'';
   const rows=S.queue.map((e,i)=>`<li class="${e.uid===me.uid?'me':''}"><span class="n">${i+1}</span><div><b>${esc(e.name)}${e.uid===me.uid?' (you)':''}</b><small>${esc((byId(e.songId)||{t:''}).t)}</small></div><em>${i===0&&!S.now?'next':fmtMin(e.eta||0)}</em></li>`).join('');
   $('app').innerHTML=`<div class="top"><span>BOWIE 80 · KARAOKE</span><button class="av" id="me" aria-label="Edit my profile" style="${me.photo?`background-image:url('${me.photo}')`:''}">${me.photo?'':esc(me.name.slice(0,1))}</button></div>
@@ -174,7 +178,8 @@ function render(){
     <div class="sec">The line</div><ul>${nowRow}${rows||(S.now?'':'<li style="display:block"><span class="empty">Nobody in line yet. Be the first!</span></li>')}</ul>`;
   const full=myPending()>=CFG.maxPending;$('cta').disabled=S.final||full;$('cta').textContent=S.final?'Thanks for singing!':full?`You have ${CFG.maxPending} songs waiting`:'Pick a song';
 }
-$('app').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&S.vote){const n=+b.dataset.v;myVotes[S.vote.rid]=n;keep();Sync.set('votes/'+S.vote.rid+'/'+me.uid,n);render()}
+const castVote=e=>{const b=e.target.closest('[data-v]');if(b&&S.vote){const n=+b.dataset.v;myVotes[S.vote.rid]=n;keep();Sync.set('votes/'+S.vote.rid+'/'+me.uid,n);render()}};$('fvote').onclick=castVote;
+$('app').onclick=e=>{castVote(e);
   if(e.target.closest('#me'))openReg(true)};
 
 /* ---------- request a song ---------- */
@@ -261,7 +266,8 @@ function placeBolt(){if(!lm)return;const P=i=>lm[i],re=[(P(33).x+P(133).x)/2,(P(
   bolt.x=re[0]*.75+P(168).x*.25;bolt.y=re[1]+fh*.04;bolt.s=Math.min(1.1,fh*1.0);bolt.r=Math.max(-45,Math.min(45,roll));
   $('bsz').value=Math.round(bolt.s*100);$('brot').value=Math.round(bolt.r)}
 $('rph2').onchange=e=>$('rph').onchange(e);
-$('rph').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;lm=null;resetAdj();$('cvp').hidden=true;draw();if(bolt.on||eyes||mk)findFace();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+$('rph').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{src=img;lm=null;resetAdj();$('cvp').hidden=true;draw();requestAnimationFrame(()=>$('flt').scrollIntoView({block:'end',behavior:'smooth'})); // small phones: the filters sit below the photo
+  if(bolt.on||eyes||mk)findFace();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
 function draw(){const W=480;cx.clearRect(0,0,W,W);if(!src)return;const m=Math.min(src.width,src.height);
   cx.drawImage(src,(src.width-m)/2,(src.height-m)/2,m,m,0,0,W,W);
   if(flt!=='natural'){const id=cx.getImageData(0,0,W,W),d=id.data;
