@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 #unl .ucv{position:relative;width:34vw;aspect-ratio:1;animation:upop 1.1s cubic-bezier(.2,1.4,.4,1) both}#unl .ucv img,#unl .ucf{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2vw 4vw rgba(0,0,0,.6))}
 #unl .ucf{border-radius:1vw;display:grid;place-items:center;text-align:center;padding:3vw;font:900 3.4vw/1 Archivo,sans-serif;color:#111}
 @keyframes upop{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
-#unl .lock{position:absolute;left:50%;top:50%;width:11vw;margin:-6vw 0 0 -5.5vw;color:#fff;filter:drop-shadow(0 .5vw 1.5vw rgba(0,0,0,.7));animation:ulock 2.4s ease forwards}
+#unl .lock{position:absolute;left:50%;top:50%;width:14vw;margin:-8.5vw 0 0 -7vw;overflow:visible;color:#fff;filter:drop-shadow(0 .5vw 1.5vw rgba(0,0,0,.7));animation:ulock 2.4s ease forwards}
 #unl .lock .sh{transform-origin:44px 30px;animation:ushackle 2.4s ease forwards}
 @keyframes ushackle{0%,35%{transform:none}55%{transform:translateY(-5px) rotate(28deg)}100%{transform:translateY(-5px) rotate(28deg)}}
 @keyframes ulock{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.15);opacity:1}35%{transform:scale(1)}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1.6) translateY(-4vw);opacity:0}}
@@ -299,11 +299,24 @@ function afterSong(p,nat){const s=byId(p.songId);if(!s)return;
   if(s.x){const u=st.unl[s.id];if(u&&!u.open&&u.uid===p.uid)u.open=true;return} // the one who unlocked it has sung it: now it's everyone's
   const k=B80.key(s.t.replace(/\s*\(alt\. version\)$/,''));
   for(const nx of songs.filter(x=>x.x&&(x.by||[]).includes(k)&&!st.unl[x.id])){st.unl[nx.id]={uid:p.uid,ts:Date.now(),open:false};showUnlock(nx,p.uid,s)}}
-let unlT;function showUnlock(x,u,from){const el=$('unl'),ph=uphoto(u),nm=uname(u);el.style.setProperty('--c',x.c);
+// unlock sound, made on the fly: a padlock click, then a rising magic chime with sparkles
+let actx;function unlockSound(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const A=actx;if(A.state==='suspended')A.resume();
+  const out=A.createGain();out.gain.value=.55;out.connect(A.destination);const t0=A.currentTime+.05;
+  const dl=A.createDelay();dl.delayTime.value=.22;const fb=A.createGain();fb.gain.value=.35;dl.connect(fb);fb.connect(dl);dl.connect(out);
+  const tone=(f,t,d,v,type='sine')=>{const o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);g.connect(dl);o.start(t);o.stop(t+d+.05)};
+  // click-clack of the padlock (short noise bursts)
+  [0,.09].forEach((dt,i)=>{const b=A.createBuffer(1,A.sampleRate*.04,A.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/d.length,3);
+    const n=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();n.buffer=b;f.type='bandpass';f.frequency.value=i?2400:1600;g.gain.value=.9;n.connect(f);f.connect(g);g.connect(out);n.start(t0+.75+dt)});
+  // rising arpeggio (C major 9) and a held shimmer
+  const T=t0+1.0;[523.25,659.25,783.99,987.77,1174.66,1567.98].forEach((f,i)=>{tone(f,T+i*.07,1.4,.16,'triangle');tone(f*2,T+i*.07,.9,.05)});
+  [1046.5,1318.5,1568].forEach(f=>tone(f,T+.45,2.4,.06));
+  for(let i=0;i<14;i++)tone(2000+Math.random()*3000,T+.3+Math.random()*1.4,.25,.035);
+}catch(e){}}
+let unlT;function showUnlock(x,u,from){unlockSound();const el=$('unl'),ph=uphoto(u),nm=uname(u);el.style.setProperty('--c',x.c);
   const sp=Array.from({length:34},(_,i)=>`<i style="--x:${(Math.random()*120-60).toFixed(1)}vw;--y:${(Math.random()*90-45).toFixed(1)}vh;--d:${(Math.random()*1.6).toFixed(2)}s;--s:${(.5+Math.random()*1.2).toFixed(2)}"></i>`).join('');
   el.innerHTML=`<div class="spark">${sp}</div><div class="uk">
     <div class="ucv">${x.lp?`<img src="${x.lp}" alt="">`:`<div class="ucf" style="background:${x.c}"><b>${esc(x.t)}</b></div>`}
-      <svg class="lock" viewBox="0 0 64 64" aria-hidden="true"><path class="sh" d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="12" y="28" width="40" height="30" rx="6" fill="currentColor"/><circle cx="32" cy="42" r="4" fill="#111"/></svg></div>
+      <svg class="lock" viewBox="-10 -26 84 92" aria-hidden="true"><path class="sh" d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="12" y="28" width="40" height="30" rx="6" fill="currentColor"/><circle cx="32" cy="42" r="4" fill="#111"/></svg></div>
     <div class="utx"><div class="lbl">Unlocked · In memoriam</div><div class="N ut">${esc(x.t)}</div><div class="ua">${esc(x.a)}</div>
       ${x.link?`<p class="ul"><b>The Bowie link</b>${esc(x.link)}</p>`:''}
       <p class="ub">${ph?`<span class="ph" style="background-image:url('${ph}')"></span>`:''}<span><b>${esc(nm)}</b> sang <b>${esc(from.t)}</b>, so ${esc(nm)} sings it first. Then it’s open to everyone. No votes on this one.</span></p></div></div>`;
