@@ -73,6 +73,30 @@ function parseFolder(f){if(!f)return{};const m=f.match(/^\s*(\d{4})(?:\s*[-–]\
   if(!m)return{year:null,album:null};if(!rest)return{year:y,album:null};const k=key(rest);return{year:y,album:ALIAS[k]||rest.replace(/(^|\s)([a-z])/g,(x,a,b)=>a+b.toUpperCase())}}
 const isVid=f=>/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv|ogv)$/i.test(f.name);
 const isImg=f=>/\.(png|jpe?g|webp)$/i.test(f.name);
+// In memoriam extras: a folder called "RIP" (or "In memoriam") with files named "Artist - Title.mp4".
+// Each song stays hidden until someone sings the Bowie song in 'by' (stopping early counts too). Out of competition: no votes, no ranking.
+// 'link' is what ties it to Bowie: it's shown big on the unlock screen.
+const EXTRA_ART=[
+  {n:'Bonnie Tyler',c:'#8f7fc4',life:'Bonnie Tyler (1951–2026)'},
+  {n:'Dolly Parton',c:'#e8609c',life:'Dolly Parton (1946–2026)'},
+  {n:'Extremoduro',c:'#c8402c',life:'Robe Iniesta (1962–2025), the voice of Extremoduro'},
+  {n:'Whitney Houston',c:'#d9a441',life:'Whitney Houston (1963–2012)'}];
+const EXTRA_SONGS=[
+  {a:'Extremoduro',t:'Jesucristo García',by:['africannightflight'],link:'Robe paid for Extremoduro’s first record by selling tickets to fans before it existed, decades before crowdfunding. Bowie had his own money trick in 1997: the “Bowie Bonds”, selling his future royalties.'},
+  {a:'Extremoduro',t:'Ama, ama, ama y ensancha el alma',by:['wildisthewind'],link:'Did Bowie and Robe ever meet? Not that anyone knows. But Wild Is the Wind is Bowie at his most tender, and this is Robe at his most luminous. Also, Bowie didn’t write Wild Is the Wind either, so it’s a draw. Link approved by the committee (us).'},
+  {a:'Extremoduro',t:'So payaso',by:['thewidthofacircle'],link:'Officially, no link at all. Unofficially: The Width of a Circle is the loudest, dirtiest rock on Bowie’s heaviest record, and So payaso is Extremoduro at full volume. Same family, different village. We’re sure Bowie would have agreed. Fairly sure.'},
+  {a:'Bonnie Tyler',t:'Total Eclipse of the Heart',by:['stationtostation'],link:'That thunderous piano is Roy Bittan’s, from Springsteen’s E Street Band: the same pianist Bowie brought in for Station to Station.'},
+  {a:'Dolly Parton',t:'9 to 5',by:['boyskeepswinging'],link:'Bowie dragged up three times for the Boys Keep Swinging video. RuPaul once summed up his own look as “one part David Bowie and three parts Dolly Parton”.'},
+  {a:'Whitney Houston',t:'I Wanna Dance with Somebody',by:['underground'],link:'Whitney’s mother, Cissy Houston, sang in the gospel choir on Bowie’s Underground, recorded a year before this song came out.'}];
+const isExtraFolder=f=>/^\s*(rip|in\s*memoriam|extras?)\b/i.test(f||'');
+function extraOf(name){const n=name.replace(/\.[^.]+$/,'').replace(/\([^)]*\)/g,' ');const parts=n.split(/\s+-\s+|\s*｜\s*|\s*\|\s*/).map(x=>x.trim()).filter(x=>x&&!/karaoke|karafun|mrentertainer|karaokear|lyrics/i.test(x));
+  const ai=parts.findIndex(x=>EXTRA_ART.some(a=>key(a.n)===key(x)));if(ai<0)return null;const art=EXTRA_ART.find(a=>key(a.n)===key(parts[ai]));
+  let t=(parts.filter((x,i)=>i!==ai)[0]||'').replace(/_/g,"'").replace(/\s+/g,' ').trim();if(!t)return null;
+  const cfg=EXTRA_SONGS.find(e=>e.a===art.n&&(key(e.t)===key(t)||key(t).includes(key(e.t))||key(e.t).includes(key(t))));if(cfg)t=cfg.t;
+  return{art,t:t.charAt(0).toUpperCase()+t.slice(1),cfg}}
+const extraArt=n=>EXTRA_ART.find(a=>a.n===n);
+const extraItem=(art,t,cfg,lp)=>({id:'x-'+key(art.n)+'-'+key(t),t,a:art.n,full:'In memoriam · '+art.n,y:null,by:cfg?cfg.by:[],link:cfg?cfg.link:'',
+  b:(cfg&&cfg.link?cfg.link+' ':'')+`In memoriam ${art.life}. Out of competition: no votes.`,c:art.c,known:true,lp:lp||null,x:1});
 // build the catalogue from a FileList (folder pick keeps webkitRelativePath)
 function buildCatalog(files){
   const groups={};
@@ -83,6 +107,10 @@ function buildCatalog(files){
   for(const folder of Object.keys(groups).sort()){const g=groups[folder],fi=parseFolder(folder);
     const imgs=g.i.map(f=>({f,k:key(f.name.replace(/\.[^.]+$/,'')),url:null}));
     const def=imgs.find(x=>/^00/.test(x.f.name))||(imgs.length===1?imgs[0]:null)||null;
+    if(isExtraFolder(folder)){for(const f of g.v){const ex=extraOf(f.name);if(!ex)continue;const id='x-'+key(ex.art.n)+'-'+key(ex.t);if(seen[id])continue;seen[id]={size:f.size};
+        const im=imgs.find(x=>x!==def&&x.k&&(x.k.includes(key(ex.t))||x.k===key(ex.art.n)))||def;if(im&&!im.url)im.url=URL.createObjectURL(im.f);
+        out.push({...extraItem(ex.art,ex.t,ex.cfg,im?im.url:null),file:f,folder,order:out.length})}
+      continue}
     for(const f of g.v.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){
       const t0=cleanTitle(f.name),inf=infoFor(t0,fi.album);const t=inf?inf.t:t0;let id=inf?inf.id:key(t);
       if(seen[id]){if(seen[id].size===f.size)continue;let n=2;while(seen[id+n])n++;id=id+n}
@@ -105,7 +133,7 @@ const ERA=[1966,1969,1972,1975,1977,1980,1983,1987,1993,1997,2002,2013,2016];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const fmtMin=m=>m<1?'any minute':m<60?'~'+Math.round(m)+' min':'~'+Math.floor(m/60)+' h '+Math.round(m%60)+' min';
 const yr=y=>y?String(y):'';
-return{songs,byId,setCatalog,buildCatalog,coverColour,match,norm,key,esc,ink,ERA,uid,fmtMin,yr,colOf,albums:AL,BASE,cleanTitle,infoFor}})();
+return{EXTRA_ART,EXTRA_SONGS,extraArt,extraItem,songs,byId,setCatalog,buildCatalog,coverColour,match,norm,key,esc,ink,ERA,uid,fmtMin,yr,colOf,albums:AL,BASE,cleanTitle,infoFor}})();
 
 /* Sync: Firebase Realtime Database when configured, otherwise a local same-browser bus (for testing) */
 window.Sync=(function(){

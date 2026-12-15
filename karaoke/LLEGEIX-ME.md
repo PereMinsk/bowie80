@@ -84,3 +84,18 @@ python3 -m http.server 8000
 ```
 
 Després obre `http://localhost:8000/stage.html` i diverses pestanyes de `http://localhost:8000/index.html?as=ana`, `?as=joan`… (cada `as=` és una persona diferent).
+
+
+## Extres "In memoriam" (fora de concurs)
+- Carpeta **`RIP`** (sense any) amb vídeos anomenats **`Artista - Títol.mp4`**, p. ex. `Whitney Houston - I Wanna Dance with Somebody.mp4`.
+- Portada de cada cançó: una imatge amb el títol de la cançó (`I Wanna Dance with Somebody.png`); si no n'hi ha, `00 RIP.png`.
+- Cada extra s'amaga fins que algú canta (encara que s'aturi abans) la cançó de Bowie que el desbloqueja:
+  - African Night Flight → Extremoduro, Jesucristo García
+  - The Width of a Circle → Extremoduro, So payaso
+  - Wild Is the Wind → Extremoduro, Ama, ama, ama y ensancha el alma
+  - Station to Station → Bonnie Tyler, Total Eclipse of the Heart
+  - Boys Keep Swinging → Dolly Parton, 9 to 5
+  - Underground → Whitney Houston, I Wanna Dance with Somebody
+- En desbloquejar-se surt a la pantalla gran la portada, un cadenat que s'obre i el vincle amb Bowie (es tanca sol o amb un clic/Esc).
+- Primer només el pot demanar qui l'ha desbloquejat; quan l'ha cantat (o passats 30 minuts) queda obert per a tothom. Des del panell de control (C) també es pot obrir a mà.
+- No s'hi vota i no compten per al ranking. Les correspondències i els textos són a `shared.js` (EXTRA_SONGS).

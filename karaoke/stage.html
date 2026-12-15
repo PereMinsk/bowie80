@@ -76,6 +76,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c);outline-offs
 .pulse{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.03)}}
 /* Final */
+#unl{position:fixed;inset:0;z-index:35;background:radial-gradient(circle at 30% 45%,color-mix(in srgb,var(--c) 28%,#0a0a0c),#0a0a0c 70%);display:none;place-items:center;padding:5vw;cursor:pointer;overflow:hidden}#unl.on{display:grid;animation:ufade .5s ease}@keyframes ufade{from{opacity:0}to{opacity:1}}
+#unl .uk{display:grid;grid-template-columns:auto 1fr;gap:4.5vw;align-items:center;max-width:88vw;position:relative;z-index:1}
+#unl .ucv{position:relative;width:34vw;aspect-ratio:1;animation:upop 1.1s cubic-bezier(.2,1.4,.4,1) both}#unl .ucv img,#unl .ucf{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2vw 4vw rgba(0,0,0,.6))}
+#unl .ucf{border-radius:1vw;display:grid;place-items:center;text-align:center;padding:3vw;font:900 3.4vw/1 Archivo,sans-serif;color:#111}
+@keyframes upop{0%{transform:scale(.6) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+#unl .lock{position:absolute;left:50%;top:50%;width:11vw;margin:-6vw 0 0 -5.5vw;color:#fff;filter:drop-shadow(0 .5vw 1.5vw rgba(0,0,0,.7));animation:ulock 2.4s ease forwards}
+#unl .lock .sh{transform-origin:44px 30px;animation:ushackle 2.4s ease forwards}
+@keyframes ushackle{0%,35%{transform:none}55%{transform:translateY(-5px) rotate(28deg)}100%{transform:translateY(-5px) rotate(28deg)}}
+@keyframes ulock{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.15);opacity:1}35%{transform:scale(1)}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1.6) translateY(-4vw);opacity:0}}
+#unl .lbl{color:var(--c);font-weight:800;letter-spacing:.2em;font-size:1.3vw;text-transform:uppercase}#unl .ut{font-size:6.2vw;line-height:.95;margin:1.2vw 0 .6vw;color:var(--c)}#unl .ua{font-size:2.4vw;font-weight:700}
+#unl .ul{font-size:1.75vw;line-height:1.4;margin-top:2.2vw;max-width:46vw;animation:uin .8s 1.4s both}#unl .ul b{display:block;color:var(--c);font-size:1.1vw;letter-spacing:.16em;text-transform:uppercase;margin-bottom:.5vw}
+#unl .ub{display:flex;gap:1.2vw;align-items:center;font-size:1.35vw;color:var(--mute);max-width:46vw;margin-top:2vw;animation:uin .8s 2s both}#unl .ub b{color:#fff}#unl .ub .ph{flex:none;width:4.4vw;height:4.4vw;border-radius:50%;background:#333 center/cover}
+@keyframes uin{from{opacity:0;transform:translateY(1vw)}to{opacity:1;transform:none}}
+#unl .spark{position:absolute;left:32%;top:50%;width:0;height:0}#unl .spark i{position:absolute;width:calc(1.1vw*var(--s));height:calc(1.1vw*var(--s));background:radial-gradient(circle,#fff,var(--c) 45%,transparent 70%);border-radius:50%;opacity:0;animation:uspark 2.6s var(--d) ease-out infinite}
+#unl .spark i:nth-child(3n){background:none;border-radius:0;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);background-color:#fff}
+@keyframes uspark{0%{transform:translate(0,0) scale(.2);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}
 #final{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;padding:4vw 5vw}
 #final.on{display:block}
 .fh{display:flex;justify-content:space-between;align-items:baseline;color:var(--mute);font-weight:600;font-size:1.2vw}
@@ -133,6 +149,7 @@ body.ctlopen #cbtn,body.ctlopen #stop{display:none}
 <video id="vid" playsinline></video>
 <div id="fake"></div>
 <section id="final"></section>
+<section id="unl" aria-live="polite"></section>
 <button id="cbtn" title="Controls (C)" aria-label="Open controls">≡</button>
 <button id="stop" title="Stop this song (→ or Esc)">■ Stop song</button>
 <div id="ctlbg"></div>
@@ -149,6 +166,7 @@ body.ctlopen #cbtn,body.ctlopen #stop{display:none}
       <div class="res" id="ares"></div></div>
     <div><h4>Queue</h4><div class="ql" id="cq"></div></div>
     <div><h4>Sung so far (vote counts only)</h4><div class="ql" id="cp"></div></div>
+    <div><h4>In memoriam extras</h4><div class="ql" id="cx2"></div></div>
     <div><h4>End of the night</h4><div class="row"><button class="btn" id="fin">Finish & reveal top 5</button><button class="btn" id="qclear">Empty the queue</button><button class="btn" id="wipe">Clear all party data</button><button class="btn" id="demo">Load demo (organisers)</button></div>
       <p class="stat" style="margin:8px 0 0">Pick the whole <b>karaoke</b> folder: year and album come from each subfolder (“1977 Heroes”), the LP from the PNG inside it.<br>Keys: Space = Sing · → = Skip singer (during a song: → stops it) · C = this panel</p></div>
   </div>
@@ -172,6 +190,7 @@ let st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen
 try{Object.assign(st,JSON.parse(localStorage.getItem(SKEY))||{})}catch(e){}
 // older versions shared storage with the demo: drop any demo organisers left in the real party
 if(SKEY==='b80-stage'&&Object.keys(st.users||{}).some(k=>k.startsWith('demo-'))){st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false,cat:[]};try{localStorage.removeItem(SKEY)}catch(e){}}
+st.unl=st.unl||{}; // In memoriam extras unlocked tonight: {songId:{uid,ts,open}}
 if(st.cat&&st.cat.length)setCatalog(st.cat.map(x=>({...x,lp:null})));
 const vids=new Map();let online=Sync.mode==='local';
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)};
@@ -198,6 +217,7 @@ function publish(){
   Sync.set('status',st.status);
   Sync.set('avail',vids.size?[...vids.keys()].filter(k=>byId(k)):null);
   Sync.set('final',!!st.finished);
+  const ul={};for(const k in st.unl)ul[k]={...st.unl[k],name:st.unl[k].uid?uname(st.unl[k].uid):''};Sync.set('unlocked',Object.keys(ul).length?ul:null);
 }
 let pubT;const changed=()=>{save();clearTimeout(pubT);pubT=setTimeout(publish,150);if(!playing&&!st.finished)renderInter();renderCtl()};
 let lastSig='';
@@ -238,7 +258,7 @@ function renderInter(force){
   $('inter').innerHTML=`<div class="L rise"><div class="lbl">Next on stage</div>
     <div class="who"><div class="ph" style="${ph?`background-image:url('${ph}')`:''}">${ph?'':esc(nm.slice(0,1))}</div><div class="X name" style="--ns:${fitName(nm)}">${esc(nm)}</div></div>
     <p class="will">will sing</p><div class="N song" style="--ss:${fitSong(s.t)}">${esc(s.t)}</div>
-    <div class="meta">${esc(s.full)}${s.y?' · '+s.y:''}</div>${s.b?`<p class="fact"><b>Did you know?</b>${esc(s.b)}</p>`:''}
+    <div class="meta">${esc(s.full)}${s.y?' · '+s.y:''}</div>${s.b?`<p class="fact"><b>${s.x?'In memoriam':'Did you know?'}</b>${esc(s.b)}</p>`:''}
     <div class="acts"><button class="sing" id="sing" ${can?'':'disabled'}><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>Sing</button><button class="skip" id="skip">Skip singer</button></div>
     <div class="keys">${can?'Space to sing · → to skip':'No video loaded for this song: load it from the controls, or skip'}</div>
     <div class="foot"><div class="qr">${QR}</div><div class="join"><b>Want to sing?</b><span>Scan, sign up and pick a song</span></div><div class="then" id="fv">${then?`Then:<br>${then}`:''}</div></div></div>
@@ -260,19 +280,35 @@ function sing(){
   const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
   cv.animate([{left:r.left+'px',width:r.width+'px'},{left:'0px',width:innerWidth+'px'}],{duration:rm?1:750,delay:rm?0:350,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
   // close the vote of the previous performance, open this one
-  st.status[e.rid]='sung';st.perfs.push({rid:e.rid,uid:e.uid,songId:e.songId,ts:Date.now()});st.voteOpen=e.rid;st.next=null;
+  const isX=!!(byId(e.songId)||{}).x; // In memoriam extras are out of competition: no vote
+  st.status[e.rid]='sung';st.perfs.push({rid:e.rid,uid:e.uid,songId:e.songId,ts:Date.now(),x:isX?1:0});st.voteOpen=isX?null:e.rid;st.next=null;
   st.now={rid:e.rid,uid:e.uid,songId:e.songId,phase:'sing'};save();publish();renderCtl();
   playing=true;showStop(true);setTimeout(()=>{if(v&&!v.bad){const vid=$('vid');vid.src=v.url;vid.currentTime=0;vid.classList.add('on');vid.play().catch(()=>{})}else fakePlay(byId(e.songId));
     cv.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>cv.remove();busy=false},rm?50:1150);
   if(!DEMO&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
 }
-let fakeT;function fakePlay(s){const f=$('fake');setAccent(s.c);f.innerHTML=`<div class="fk"><small>♪ The karaoke video plays here ♪</small><h1 class="N">${esc(s.t)}</h1><div class="bar"><i></i></div><p>Demo: 15 seconds. Press → or Next to stop it.</p></div>`;f.classList.add('on');clearTimeout(fakeT);fakeT=setTimeout(endSong,15000)}
-function endSong(){const vid=$('vid');if(!playing)return;playing=false;showStop(false);clearTimeout(fakeT);$('fake').classList.remove('on');vid.pause();vid.classList.remove('on');
-  setTimeout(()=>{vid.removeAttribute('src');vid.load()},500);st.now=null;save();publish();renderInter(true);
+let fakeT;function fakePlay(s){const f=$('fake');setAccent(s.c);f.innerHTML=`<div class="fk"><small>♪ The karaoke video plays here ♪</small><h1 class="N">${esc(s.t)}</h1><div class="bar"><i></i></div><p>Demo: 15 seconds. Press → or Next to stop it.</p></div>`;f.classList.add('on');clearTimeout(fakeT);fakeT=setTimeout(()=>endSong(true),15000)}
+function endSong(nat){const vid=$('vid');if(!playing)return;playing=false;const was=st.now;showStop(false);clearTimeout(fakeT);$('fake').classList.remove('on');vid.pause();vid.classList.remove('on');
+  setTimeout(()=>{vid.removeAttribute('src');vid.load()},500);st.now=null;if(was)afterSong(was,nat===true);save();publish();renderInter(true);
   const R=document.querySelector('.R');if(R&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const r=R.getBoundingClientRect();const cv=document.createElement('div');cv.className='cover';Object.assign(cv.style,{left:'0px',top:'0px',width:innerWidth+'px',height:innerHeight+'px'});document.body.append(cv);
     cv.animate([{left:'0px',width:innerWidth+'px'},{left:r.left+'px',width:r.width+'px'}],{duration:800,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'}).onfinish=()=>cv.remove()}}
 function skip(){const e=order()[0];if(!e||busy)return;st.status[e.rid]='skipped';st.next=null;toast(uname(e.uid)+' skipped');changed()}
-$('vid').onended=endSong;
+$('vid').onended=()=>endSong(true);
+/* ---------- In memoriam extras ---------- */
+function afterSong(p,nat){const s=byId(p.songId);if(!s)return;
+  if(s.x){const u=st.unl[s.id];if(u&&!u.open&&u.uid===p.uid)u.open=true;return} // the one who unlocked it has sung it: now it's everyone's
+  const k=B80.key(s.t.replace(/\s*\(alt\. version\)$/,''));
+  for(const nx of songs.filter(x=>x.x&&(x.by||[]).includes(k)&&!st.unl[x.id])){st.unl[nx.id]={uid:p.uid,ts:Date.now(),open:false};showUnlock(nx,p.uid,s)}}
+let unlT;function showUnlock(x,u,from){const el=$('unl'),ph=uphoto(u),nm=uname(u);el.style.setProperty('--c',x.c);
+  const sp=Array.from({length:34},(_,i)=>`<i style="--x:${(Math.random()*120-60).toFixed(1)}vw;--y:${(Math.random()*90-45).toFixed(1)}vh;--d:${(Math.random()*1.6).toFixed(2)}s;--s:${(.5+Math.random()*1.2).toFixed(2)}"></i>`).join('');
+  el.innerHTML=`<div class="spark">${sp}</div><div class="uk">
+    <div class="ucv">${x.lp?`<img src="${x.lp}" alt="">`:`<div class="ucf" style="background:${x.c}"><b>${esc(x.t)}</b></div>`}
+      <svg class="lock" viewBox="0 0 64 64" aria-hidden="true"><path class="sh" d="M20 30V20a12 12 0 0 1 24 0v10" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><rect x="12" y="28" width="40" height="30" rx="6" fill="currentColor"/><circle cx="32" cy="42" r="4" fill="#111"/></svg></div>
+    <div class="utx"><div class="lbl">Unlocked · In memoriam</div><div class="N ut">${esc(x.t)}</div><div class="ua">${esc(x.a)}</div>
+      ${x.link?`<p class="ul"><b>The Bowie link</b>${esc(x.link)}</p>`:''}
+      <p class="ub">${ph?`<span class="ph" style="background-image:url('${ph}')"></span>`:''}<span><b>${esc(nm)}</b> sang <b>${esc(from.t)}</b>, so ${esc(nm)} sings it first. Then it’s open to everyone. No votes on this one.</span></p></div></div>`;
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(unlT);unlT=setTimeout(()=>el.classList.remove('on'),20000)}
+function openExtra(id){const u=st.unl[id];if(u)u.open=true;else st.unl[id]={uid:'',ts:Date.now(),open:true};changed()}
 // a visible way out of a song: the stop button shows while the mouse moves and hides itself after 3 s
 let idleT;function showStop(on){$('stop').classList.toggle('on',on);document.body.classList.toggle('playing',on);wake()}
 function wake(){$('stop').classList.remove('idle');document.body.classList.remove('idle');clearTimeout(idleT);if(playing)idleT=setTimeout(()=>{$('stop').classList.add('idle');document.body.classList.add('idle')},3000)}
@@ -280,7 +316,7 @@ document.addEventListener('mousemove',wake);$('stop').onclick=()=>{if(playing)en
 $('inter').onclick=e=>{if(e.target.closest('#sing'))sing();if(e.target.closest('#skip'))skip()};
 
 /* ---------- videos ---------- */
-function publishCatalog(){Sync.set('catalog',songs.map(s=>({id:s.id,t:s.t,a:s.a,y:s.y||null,c:s.c,b:s.b||''})))}
+function publishCatalog(){Sync.set('catalog',songs.map(s=>({id:s.id,t:s.t,a:s.a,y:s.y||null,c:s.c,b:s.b||'',x:s.x?1:0})))}
 // small cover thumbnails for the phones (one per album)
 async function publishCovers(){const out={};const seen={};
   const thumb=url=>seen[url]||(seen[url]=new Promise(res=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');const r=Math.min(320/im.naturalWidth,320/im.naturalHeight,1);c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/webp',.8);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');res(d)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=url}));
@@ -308,7 +344,9 @@ function renderCtl(){
   $('stat').innerHTML=`<span class="dot ${Sync.mode==='local'?'':online?'ok':'off'}"></span>${Sync.mode==='local'?'Local test mode (no Firebase configured)':online?'Online: phones connected':'<b>Offline</b>: keep going from here, phones will catch up'}<br><b>${vids.size}</b> videos · <b>${nu}</b> people signed up · <b>${q.length}</b> in the queue · <b>${st.perfs.length}</b> sung`;
   $('ulist').innerHTML=Object.values(st.users).map(u=>`<option value="${esc(u.name)}">`).join('');
   $('cq').innerHTML=q.length?q.map((e,i)=>`<div><span>${i+1}</span><span><b>${esc(uname(e.uid))}</b><small>${esc((byId(e.songId)||{t:'?'}).t)}${vids.has(e.songId)?'':' · no video!'}</small></span><button data-rm="${esc(e.rid)}" title="Remove">✕</button></div>`).join(''):'<span class="stat">Empty</span>';
-  $('cp').innerHTML=st.perfs.length?st.perfs.slice().reverse().map(p=>`<div><span>♪</span><span><b>${esc(uname(p.uid))}</b><small>${esc((byId(p.songId)||{t:'?'}).t)}</small></span><span class="stat">${Object.keys(st.votes[p.rid]||{}).length} votes</span></div>`).join(''):'<span class="stat">Nobody yet</span>';
+  $('cp').innerHTML=st.perfs.length?st.perfs.slice().reverse().map(p=>`<div><span>♪</span><span><b>${esc(uname(p.uid))}</b><small>${esc((byId(p.songId)||{t:'?'}).t)}</small></span><span class="stat">${p.x?'extra, no votes':Object.keys(st.votes[p.rid]||{}).length+' votes'}</span></div>`).join(''):'<span class="stat">Nobody yet</span>';
+  const xs=songs.filter(x=>x.x);$('cx2').innerHTML=xs.length?xs.map(x=>{const u=st.unl[x.id];const bys=(x.by||[]).map(k=>(songs.find(s=>!s.x&&B80.key(s.t)===k)||{t:k}).t).join(' / ');
+    return `<div><span>${u?'🔓':'🔒'}</span><span><b>${esc(x.t)}</b><small>${esc(x.a)} · ${u?(u.open?'open to everyone':'first for '+esc(uname(u.uid))):'unlocks with '+esc(bys)}</small></span>${u&&u.open?'':`<button data-open="${esc(x.id)}" title="Open it to everyone now">Open</button>`}</div>`}).join(''):'<span class="stat">No “RIP” folder loaded</span>';
 }
 function searchAdd(){const w=norm($('asong').value);const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const L=w?songs.filter(s=>norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>rank(x)-rank(y)).slice(0,30):[];
   $('ares').innerHTML=L.length?L.map(s=>`<button data-add="${s.id}">${esc(s.t)} <small>· ${esc(s.a)} ${yr(s.y)}${vids.has(s.id)?'':' · no video'}</small></button>`).join(''):(w&&!songs.length?'<span class="stat">Load the video folder first</span>':'')}
@@ -318,6 +356,8 @@ $('ares').onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const 
   if(u)id=u[0];else{id='pc-'+uid();st.users[id]={name,photo:null,local:true};Sync.set('users/'+id,st.users[id])}
   const req={uid:id,songId:b.dataset.add,ts:Date.now(),by:'stage'};const k=Sync.push('reqs',req);st.reqs[k]=req;
   toast(name+' added: '+byId(b.dataset.add).t);$('asong').value='';$('ares').innerHTML='';changed()};
+$('cx2').onclick=e=>{const b=e.target.closest('[data-open]');if(b){openExtra(b.dataset.open);toast('Open to everyone: '+byId(b.dataset.open).t)}};
+$('unl').onclick=()=>$('unl').classList.remove('on');
 $('cq').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;st.status[b.dataset.rm]='skipped';if(st.next===b.dataset.rm)st.next=null;changed()};
 const tog=o=>{o=$('ctl').classList.toggle('on',o);$('ctlbg').classList.toggle('on',o);document.body.classList.toggle('ctlopen',o)};
 $('cbtn').onclick=()=>tog(true);$('ctlbg').onclick=()=>tog(false);$('cx').onclick=()=>tog(false);
@@ -331,8 +371,8 @@ $('qclear').onclick=()=>{const q=pending();if(!q.length){toast('The queue is alr
   ask('Empty the whole queue?',`This removes all ${q.length} waiting request${q.length>1?'s':''} for everyone. Singers, songs already sung and votes stay. It can't be undone.`,'Empty it',()=>{
     q.forEach(e=>{st.status[e.rid]='skipped'});st.next=null;toast('Queue emptied');changed()})};
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>3000){wipeArm=Date.now();$('wipe').textContent='Click again: erases everything';setTimeout(()=>$('wipe').textContent='Clear all party data',3000);return}
-  for(const p of ['users','reqs','votes','queue','now','vote','status','avail','final'])Sync.remove(p);
-  st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false};save();$('final').classList.remove('on');toast('Party data cleared');changed()};
+  for(const p of ['users','reqs','votes','queue','now','vote','status','avail','final','unlocked'])Sync.remove(p);
+  st={users:{},reqs:{},status:{},perfs:[],votes:{},next:null,now:null,voteOpen:null,finished:false,unl:{},cat:st.cat};save();$('final').classList.remove('on');toast('Party data cleared');changed()};
 
 $('demo').onclick=()=>{const D=window.B80_DEMO;if(!D)return;const t=Date.now()-3600e3;
   for(const u of D.users){st.users[u.id]={name:u.name,photo:u.photo};Sync.set('users/'+u.id,st.users[u.id]);
@@ -345,7 +385,7 @@ $('demo').onclick=()=>{const D=window.B80_DEMO;if(!D)return;const t=Date.now()-3
 
 /* ---------- ranking & final countdown ---------- */
 function ranking(){
-  const per=st.perfs.map(p=>{const v=Object.values(st.votes[p.rid]||{}).map(Number).filter(n=>n>=1&&n<=10);return{...p,n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}).filter(p=>p.n>=1);
+  const per=st.perfs.filter(p=>!p.x&&!(byId(p.songId)||{}).x).map(p=>{const v=Object.values(st.votes[p.rid]||{}).map(Number).filter(n=>n>=1&&n<=10);return{...p,n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0}}).filter(p=>p.n>=1);
   const need=per.some(p=>p.n>=CFG.minVotes)?CFG.minVotes:1; // few phones (tests, small rooms): rank everything that got a vote
   per.splice(0,per.length,...per.filter(p=>p.n>=need));
   const by={};for(const p of per){(by[p.uid]=by[p.uid]||[]).push(p)}
@@ -373,6 +413,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches('input'))return;
   if($('final').classList.contains('on')){if(e.key===' '||e.key==='ArrowRight'){e.preventDefault();if(fin.step<fin.list.length){fin.step++;renderFinal()}}
     if(e.key==='ArrowLeft'&&fin.step>0){fin.step--;renderFinal()}if(e.key==='Escape'){$('final').classList.remove('on');st.finished=false;save();publish();renderInter(true)}return}
+  if($('unl').classList.contains('on')&&e.key==='Escape'){$('unl').classList.remove('on');return}
   if(e.key==='c'||e.key==='C'){tog(!$('ctl').classList.contains('on'));return}
   if(playing){if(e.key==='Escape'||e.key==='ArrowRight'){e.preventDefault();endSong()}return}
   if(e.key===' '){e.preventDefault();sing()}
@@ -382,6 +423,7 @@ setInterval(publish,30000);
 if(DEMO){const D=window.B80_DEMO||{},LP={'bowie at the beeb':'bowie-at-the-beeb','christiane f.':'christiane-f','space oddity':'space-oddity','david bowie (1967)':'david-bowie-1967','the man who sold the world':'the-man-who-sold-the-world','hunky dory':'hunky-dory','ziggy stardust':'ziggy-stardust','aladdin sane':'aladdin-sane','diamond dogs':'diamond-dogs','young americans':'young-americans','station to station':'station-to-station','low':'low','"heroes"':'heroes','lodger':'lodger','scary monsters':'scary-monsters',"let's dance":'lets-dance','never let me down':'never-let-me-down','tin machine':'tin-machine','black tie white noise':'black-tie-white-noise','the buddha of suburbia':'the-buddha-of-suburbia','1.outside':'outside','earthling':'earthling',"'hours...'":'hours','heathen':'heathen','reality':'reality','the next day':'the-next-day','★':'blackstar','tonight':'tonight','pin ups':'pin-ups','ziggy stardust: the motion picture':'ziggy-motion-picture','labyrinth':'labyrinth','absolute beginners':'absolute-beginners','love you till tuesday':'love-you-till-tuesday','single (with queen)':'under-pressure','single (with mick jagger)':'dancing-in-the-street','single (with pat metheny group)':'this-is-not-america','single (with bing crosby)':'peace-on-earth','single (with adrian belew)':'pretty-pink-rose'};
   const SLP={johnimonlydancing:'john-im-only-dancing',thelaughinggnome:'the-laughing-gnome',andisaytomyself:'and-i-say-to-myself',conversationpiece:'conversation-piece',whenthewindblows:'when-the-wind-blows',fame90:'fame-90',realcoolworld:'real-cool-world',spaceoddity1980:'space-oddity-1980'};
   setCatalog(B80.BASE.map(s=>{const f=SLP[s.id]||LP[s.a.toLowerCase()];return{...s,lp:f?'demo/lp-'+f+'.webp':null}}).sort((a,b)=>a.y-b.y));
+  setCatalog(songs.concat(B80.EXTRA_SONGS.map(e=>B80.extraItem(B80.extraArt(e.a),e.t,e,null))));
   for(const u of D.users||[])st.users[u.id]={name:u.name,photo:u.photo};
   (D.sung||[]).forEach(([u,song,votes],i)=>{const rid='demo-p'+i;st.reqs[rid]={uid:u,songId:song,ts:1+i};st.status[rid]='sung';st.perfs.push({rid,uid:u,songId:song,ts:1+i});st.votes[rid]={};votes.forEach((n,j)=>st.votes[rid]['fan'+j]=n)});
   (D.queue||[]).forEach(([u,song],i)=>{const rid='demo-q'+i;st.reqs[rid]={uid:u,songId:song,ts:Date.now()+i}});

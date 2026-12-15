@@ -146,13 +146,21 @@ const NS=(new URLSearchParams(location.search).get('as')||'').replace(/[^a-z0-9]
 let me=null;try{me=JSON.parse(localStorage.getItem(K('me')))}catch(e){}
 let sent={},myVotes={};try{sent=JSON.parse(localStorage.getItem(K('sent')))||{};myVotes=JSON.parse(localStorage.getItem(K('votes')))||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem(K('sent'),JSON.stringify(sent));localStorage.setItem(K('votes'),JSON.stringify(myVotes))}catch(e){}};
-let S={queue:[],vote:null,now:null,status:{},avail:null,final:false,covers:{}};
+let S={queue:[],vote:null,now:null,status:{},avail:null,final:false,covers:{},unl:{}};
+// In memoriam extras: hidden until unlocked; first for whoever unlocked it, then (after they sing it, or after 30 min) for everyone
+const xOpen=u=>u&&(u.open||Date.now()-u.ts>30*60e3);
+const canSee=s=>!s.x||(S.unl[s.id]&&(xOpen(S.unl[s.id])||S.unl[s.id].uid===me.uid));
 const cov=(a,id)=>(id&&S.covers['s:'+id])||S.covers[B80.key(a)]||null;
 
 function setAccent(c){document.documentElement.style.setProperty('--c',c);document.documentElement.style.setProperty('--ci',ink(c))}
 function myPending(){const inQ=S.queue.filter(e=>e.uid===me.uid).map(e=>e.rid);
   const waiting=Object.keys(sent).filter(r=>!inQ.includes(r)&&!S.status[r]&&Date.now()-sent[r].ts<3*3600e3);return inQ.length+waiting.length}
 
+function unlockNews(){const out=[];for(const id in S.unl){const u=S.unl[id],s=byId(id);if(!s||Date.now()-u.ts>25*60e3)continue;const st=`<b>${esc(s.t)}</b> · ${esc(s.a)}`;
+    if(xOpen(u))out.push(`🔓 ${st} is open to everyone now. Find it at the top of Pick a song.`);
+    else if(u.uid===me.uid)out.push(`🔓 You unlocked ${st}! Only you can pick it for now: it’s at the top of Pick a song. Once you’ve sung it, everyone can.`);
+    else out.push(`🔓 ${esc(u.name||'Someone')} unlocked ${st}. They sing it first, then it’s open to everyone.`)}
+  return out.length?`<div class="card" style="border:1.5px solid var(--c)"><small>In memoriam · out of competition</small>${out.map(x=>`<p style="margin:8px 0 0">${x}</p>`).join('')}</div>`:''}
 function render(){
   if(!me)return;
   const acc=(S.now&&byId(S.now.songId))||(S.vote&&byId(S.vote.songId))||(S.queue[0]&&byId(S.queue[0].songId));setAccent(acc?acc.c:'#ff6a1a');
@@ -174,7 +182,7 @@ function render(){
   const nowRow=S.now?`<li><span class="n">♪</span><div><b>${esc(S.now.name)}</b><small>${esc((byId(S.now.songId)||{t:''}).t)}</small></div><em>on stage</em></li>`:'';
   const rows=S.queue.map((e,i)=>`<li class="${e.uid===me.uid?'me':''}"><span class="n">${i+1}</span><div><b>${esc(e.name)}${e.uid===me.uid?' (you)':''}</b><small>${esc((byId(e.songId)||{t:''}).t)}</small></div><em>${i===0&&!S.now?'next':fmtMin(e.eta||0)}</em></li>`).join('');
   $('app').innerHTML=`<div class="top"><span>BOWIE 80 · KARAOKE</span><button class="av" id="me" aria-label="Edit my profile" style="${me.photo?`background-image:url('${me.photo}')`:''}">${me.photo?'':esc(me.name.slice(0,1))}</button></div>
-    <h1 class="X">Hi, ${esc(me.name)}</h1><p class="st">${status}</p>${vote}
+    <h1 class="X">Hi, ${esc(me.name)}</h1><p class="st">${status}</p>${vote}${unlockNews()}
     <div class="sec">The line</div><ul>${nowRow}${rows||(S.now?'':'<li style="display:block"><span class="empty">Nobody in line yet. Be the first!</span></li>')}</ul>`;
   const full=myPending()>=CFG.maxPending;$('cta').disabled=S.final||full;$('cta').textContent=S.final?'Thanks for singing!':full?`You have ${CFG.maxPending} songs waiting`:'Pick a song';
 }
@@ -187,15 +195,15 @@ let pick=null;
 function list(){const w=norm($('rq').value);
   if(!songs.length){$('rl').innerHTML='<p class="empty">The DJ hasn’t loaded the songs yet. Try again in a minute.</p>';return}
   const rank=s=>{const t=norm(s.t);return t.startsWith(w)?0:t.includes(w)?1:2};const first={};songs.forEach((s,i)=>{const g=(s.y||'')+'·'+s.a;if(!(g in first))first[g]=i});const pos=s=>first[(s.y||'')+'·'+s.a];
-  const L=songs.filter(s=>!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w)).sort((x,y)=>w?rank(x)-rank(y):(pos(x)-pos(y))||(songs.indexOf(x)-songs.indexOf(y)));let last='';
+  const L=songs.filter(s=>canSee(s)&&(!w||norm(s.t+' '+s.a+' '+(s.y||'')).includes(w))).sort((x,y)=>((y.x||0)-(x.x||0))||(w?rank(x)-rank(y):(pos(x)-pos(y))||(songs.indexOf(x)-songs.indexOf(y))));let last='';
   const cnt={};for(const s of L){const h=(s.y||'')+'·'+s.a;cnt[h]=(cnt[h]||0)+1}
-  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a,s.id);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${esc(s.a)}</b><small>${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}</small></div></div>`:'';last=h;
+  $('rl').innerHTML=L.length?L.map(s=>{const h=(s.y||'')+'·'+s.a,c=cov(s.a,s.id);const head=!w&&h!==last?`<div class="grp" style="--c:${s.c}">${c?`<img src="${c}" alt="">`:`<span class="nocov"></span>`}<div><b>${s.x?'🔓 ':''}${esc(s.a)}</b><small>${s.x?'In memoriam · out of competition':`${esc(yr(s.y))}${s.y?' · ':''}${cnt[h]} song${cnt[h]>1?'s':''}`}</small></div></div>`:'';last=h;
     const mini=w&&c?`<img class="mini" src="${c}" alt="">`:'';
     return head+`<button data-s="${s.id}" class="${mini?'wm':''}">${mini}<span><b>${esc(s.t)}</b><small>${esc(s.a)}${s.y?' · '+s.y:''}</small></span></button>`}).join(''):'<p class="empty">Nothing matches. Try another word.</p>'}
 function openReq(){pick=null;$('conf').classList.remove('on');$('rq').value='';$('rules').textContent=`You can have up to ${CFG.maxPending} songs waiting. There are always at least ${CFG.gap} other singers between your turns, so the line may shuffle a little.`;list();$('req').classList.add('on')}
 $('rq').oninput=()=>{$('rl').scrollTop=0;list()};
 $('rl').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=byId(b.dataset.s);setAccent(pick.c);$('conf').style.cssText=`--c:${pick.c};--ci:${ink(pick.c)}`;
-  $('conf').innerHTML=`${cov(pick.a,pick.id)?`<img class="bigcov" src="${cov(pick.a,pick.id)}" alt="">`:''}<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
+  $('conf').innerHTML=`${cov(pick.a,pick.id)?`<img class="bigcov" src="${cov(pick.a,pick.id)}" alt="">`:''}<small style="color:var(--mute);font-weight:600">${esc(pick.a)}${pick.y?' · '+pick.y:''}</small><h3 class="N" style="color:var(--c)">${esc(pick.t)}</h3>${pick.b?`<p class="ok" style="margin:0">${esc(pick.b)}</p>`:''}${pick.x?'<p class="ok" style="margin:6px 0 0;font-weight:700">Extra · nobody votes on this one</p>':''}<button class="big" id="go">Sing this one</button><button class="big ghost" id="nogo">Choose another</button>`;
   $('conf').classList.add('on');$('conf').scrollIntoView({behavior:'smooth'})};
 $('conf').onclick=e=>{if(e.target.id==='nogo'){$('conf').classList.remove('on');return}
   if(e.target.id!=='go'||!pick)return;if(myPending()>=CFG.maxPending){alertBox('You already have '+CFG.maxPending+' songs waiting.');return}
@@ -310,7 +318,7 @@ $('rgo').onclick=()=>{const name=$('rname').value.trim().replace(/\s+/g,' ');if(
 
 /* ---------- live data ---------- */
 Sync.on('queue',v=>{S.queue=Array.isArray(v)?v.filter(Boolean):v?Object.values(v):[];render()});
-Sync.on('vote',v=>{S.vote=v;render()});Sync.on('now',v=>{S.now=v;render()});
+Sync.on('vote',v=>{S.vote=v;render()});Sync.on('unlocked',v=>{S.unl=v||{};render();if($('req').classList.contains('on'))list()});Sync.on('now',v=>{S.now=v;render()});
 Sync.on('status',v=>{S.status=v||{};render()});Sync.on('avail',v=>{S.avail=v?Object.values(v):null;if($('req').classList.contains('on'))list()});
 Sync.on('final',v=>{S.final=!!v;render()});
 Sync.on('covers2',v=>{S.covers=v||{};if($('req').classList.contains('on'))list()});
