@@ -96,6 +96,11 @@ Després obre `http://localhost:8000/stage.html` i diverses pestanyes de `http:/
   - Station to Station → Bonnie Tyler, Total Eclipse of the Heart
   - Boys Keep Swinging → Dolly Parton, 9 to 5
   - Underground → Whitney Houston, I Wanna Dance with Somebody
+  - Aladdin Sane → Tim Curry, Sweet Transvestite
+  - Lazarus → Prince, Purple Rain
+  - Queen Bitch → Lou Reed, Walk on the Wild Side
+  - Loving the Alien → Tina Turner, The Best
+- Si d'un artista amb una sola cançó hi poses una altra (p. ex. `Prince - Kiss.mp4`), es desbloqueja igual; només canvia el títol.
 - En desbloquejar-se surt a la pantalla gran la portada, un cadenat que s'obre i el vincle amb Bowie (es tanca sol o amb un clic/Esc).
 - Primer només el pot demanar qui l'ha desbloquejat; quan l'ha cantat (o passats 30 minuts) queda obert per a tothom. Des del panell de control (C) també es pot obrir a mà.
 - No s'hi vota i no compten per al ranking. Les correspondències i els textos són a `shared.js` (EXTRA_SONGS).

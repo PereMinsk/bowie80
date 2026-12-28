@@ -80,19 +80,28 @@ const EXTRA_ART=[
   {n:'Bonnie Tyler',c:'#8f7fc4',life:'Bonnie Tyler (1951–2026)'},
   {n:'Dolly Parton',c:'#e8609c',life:'Dolly Parton (1946–2026)'},
   {n:'Extremoduro',c:'#c8402c',life:'Robe Iniesta (1962–2025), the voice of Extremoduro'},
-  {n:'Whitney Houston',c:'#d9a441',life:'Whitney Houston (1963–2012)'}];
+  {n:'Whitney Houston',c:'#d9a441',life:'Whitney Houston (1963–2012)'},
+  {n:'Tim Curry',c:'#d4243b',life:'Tim Curry (1946–2026)'},
+  {n:'Prince',c:'#8b3fd1',life:'Prince (1958–2016)'},
+  {n:'Lou Reed',c:'#e8d84a',life:'Lou Reed (1942–2013)'},
+  {n:'Tina Turner',c:'#f08a24',life:'Tina Turner (1939–2023)'}];
 const EXTRA_SONGS=[
   {a:'Extremoduro',t:'Jesucristo García',by:['africannightflight'],link:'Robe paid for Extremoduro’s first record by selling tickets to fans before it existed, decades before crowdfunding. Bowie had his own money trick in 1997: the “Bowie Bonds”, selling his future royalties.'},
-  {a:'Extremoduro',t:'Ama, ama, ama y ensancha el alma',by:['wildisthewind'],link:'Did Bowie and Robe ever meet? Not that anyone knows. But Wild Is the Wind is Bowie at his most tender, and this is Robe at his most luminous. Also, Bowie didn’t write Wild Is the Wind either, so it’s a draw. Link approved by the committee (us).'},
+  {a:'Extremoduro',t:'Ama, ama, ama y ensancha el alma',by:['wildisthewind'],link:'Did Bowie and Robe ever meet? Not that anyone knows. But Wild Is the Wind is Bowie at his most tender, and this is Robe at his most luminous. And neither wrote his song alone: Wild Is the Wind came from a 1950s film, and these words are a poem by Robe’s friend Manolo Chinato. A draw. Link approved by the committee (us).'},
   {a:'Extremoduro',t:'So payaso',by:['thewidthofacircle'],link:'Officially, no link at all. Unofficially: The Width of a Circle is the loudest, dirtiest rock on Bowie’s heaviest record, and So payaso is Extremoduro at full volume. Same family, different village. We’re sure Bowie would have agreed. Fairly sure.'},
   {a:'Bonnie Tyler',t:'Total Eclipse of the Heart',by:['stationtostation'],link:'That thunderous piano is Roy Bittan’s, from Springsteen’s E Street Band: the same pianist Bowie brought in for Station to Station.'},
   {a:'Dolly Parton',t:'9 to 5',by:['boyskeepswinging'],link:'Bowie dragged up three times for the Boys Keep Swinging video. RuPaul once summed up his own look as “one part David Bowie and three parts Dolly Parton”.'},
-  {a:'Whitney Houston',t:'I Wanna Dance with Somebody',by:['underground'],link:'Whitney’s mother, Cissy Houston, sang in the gospel choir on Bowie’s Underground, recorded a year before this song came out.'}];
+  {a:'Whitney Houston',t:'I Wanna Dance with Somebody',by:['underground'],link:'Whitney’s mother, Cissy Houston, sang in the gospel choir on Bowie’s Underground, recorded a year before this song came out.'},
+  {a:'Tim Curry',t:'Sweet Transvestite',by:['aladdinsane'],link:'The film’s make-up was by Pierre LaRoche, the man who painted the lightning bolt on Bowie’s face for Aladdin Sane. Bowie went to see the stage show again and again, and was one of the stars who wanted the part of Frank-N-Furter. Tim kept it.'},
+  {a:'Prince',t:'Purple Rain',by:['lazarus'],link:'Lazarus was Bowie’s goodbye. Three months later Prince was gone too: January and April 2016. Two artists nobody could put in a box, and nobody has managed to copy.'},
+  {a:'Lou Reed',t:'Walk on the Wild Side',by:['queenbitch'],link:'Queen Bitch is Bowie’s love letter to the Velvet Underground. A few months later he and Mick Ronson produced Lou’s Transformer, the album this song comes from.'},
+  {a:'Tina Turner',t:'The Best',by:['lovingthealien'],link:'In 1984 Tina sang a duet with Bowie on Tonight, the title track of the album that opens with Loving the Alien. Tonight, she gets the stage to herself.'}];
 const isExtraFolder=f=>/^\s*(rip|in\s*memoriam|extras?)\b/i.test(f||'');
 function extraOf(name){const n=name.replace(/\.[^.]+$/,'').replace(/\([^)]*\)/g,' ');const parts=n.split(/\s+-\s+|\s*｜\s*|\s*\|\s*/).map(x=>x.trim()).filter(x=>x&&!/karaoke|karafun|mrentertainer|karaokear|lyrics/i.test(x));
   const ai=parts.findIndex(x=>EXTRA_ART.some(a=>key(a.n)===key(x)));if(ai<0)return null;const art=EXTRA_ART.find(a=>key(a.n)===key(parts[ai]));
   let t=(parts.filter((x,i)=>i!==ai)[0]||'').replace(/_/g,"'").replace(/\s+/g,' ').trim();if(!t)return null;
-  const cfg=EXTRA_SONGS.find(e=>e.a===art.n&&(key(e.t)===key(t)||key(t).includes(key(e.t))||key(e.t).includes(key(t))));if(cfg)t=cfg.t;
+  const mine=EXTRA_SONGS.filter(e=>e.a===art.n);let cfg=mine.find(e=>key(e.t)===key(t)||key(t).includes(key(e.t))||key(e.t).includes(key(t)));if(cfg)t=cfg.t;
+  else if(mine.length===1)cfg={...mine[0],t}; // another song by a one-song artist (Kiss instead of Purple Rain…) keeps the same unlock
   return{art,t:t.charAt(0).toUpperCase()+t.slice(1),cfg}}
 const extraArt=n=>EXTRA_ART.find(a=>a.n===n);
 const extraItem=(art,t,cfg,lp)=>({id:'x-'+key(art.n)+'-'+key(t),t,a:art.n,full:'In memoriam · '+art.n,y:null,by:cfg?cfg.by:[],link:cfg?cfg.link:'',
